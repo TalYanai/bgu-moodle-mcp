@@ -11,7 +11,7 @@ A local [Model Context Protocol](https://modelcontextprotocol.io) server that le
 - **Closed allowlist.** The server can call only these Moodle functions; anything else is refused in code, and a function is also refused if the site does not grant it to the account: `core_webservice_get_site_info`, `core_enrol_get_users_courses`, `mod_assign_get_assignments`, `core_calendar_get_action_events_by_timesort`, `gradereport_user_get_grade_items`, `core_course_get_contents`, `mod_forum_get_forum_discussions`, `mod_assign_get_submission_status`, `mod_quiz_get_quizzes_by_courses`, `mod_quiz_get_user_attempts`, `mod_quiz_get_user_best_grade`.
 - No function that writes, submits, deletes, posts or sends is allowed. Participant lists and forum author details are never returned.
 - Requests are throttled (0.5 s apart) with retry and back-off, identifiers are validated, and HTTP request logging is silenced because download links carry the token.
-- Downloads: https only, the host must be the Moodle host, `pluginfile.php` paths only, no redirects, a size limit, and existing files are never overwritten.
+- Downloads: https only, the host must be the Moodle host, `pluginfile.php` paths only, no redirects, a size limit, and existing files are never overwritten. Files are saved under a fixed local folder, `C:\Uni\<course>` by default (`DOWNLOAD_ROOT` in `server.py`).
 
 ## Setup
 1. `pip install -r requirements.txt`
