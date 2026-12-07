@@ -1,4 +1,4 @@
-# BGU Manager and a read-only Moodle MCP server
+# BGU Manager: a study app on a read-only Moodle MCP server
 
 Two tools I built for my own studies at Ben-Gurion University:
 
