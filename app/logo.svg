@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="BGU Manager">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#7c3aed"/>
+      <stop offset="1" stop-color="#4c1d95"/>
+    </linearGradient>
+  </defs>
+  <rect width="256" height="256" rx="58" fill="url(#bg)"/>
+  <!-- graduation cap -->
+  <path d="M128 52 L224 98 L128 144 L32 98 Z" fill="#fff"/>
+  <path d="M74 122 V160 C74 186 182 186 182 160 V122 L128 148 Z" fill="#fff" opacity=".88"/>
+  <path d="M206 108 V150" stroke="#fff" stroke-width="9" stroke-linecap="round"/>
+  <circle cx="206" cy="156" r="9" fill="#fff"/>
+  <!-- done badge -->
+  <circle cx="190" cy="194" r="40" fill="#16a34a" stroke="#fff" stroke-width="10"/>
+  <path d="M171 194 L185 208 L210 181" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

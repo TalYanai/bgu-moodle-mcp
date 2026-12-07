@@ -1,0 +1,1676 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>BGU Manager</title>
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<style>
+/* ---------- design tokens (ux_ui.md) + aliases for the older names ---------- */
+:root{
+  --background:#f6f7f9; --surface:#ffffff; --surface-2:#f9fafb; --surface-3:#f2f4f7;
+  --foreground:#101828; --muted-foreground:#5d6679;
+  --border:#d0d5dd;  --border-strong:#98a2b3; --divider:#eaecf0;
+  --primary:#5b21b6; --primary-hover:#4c1d95; --primary-soft:#f1ecfe; --primary-foreground:#fff; --ring:#7c3aed;
+  --success:#067647; --success-soft:#dcfae6; --warning:#93370d; --warning-soft:#fef0c7;
+  --danger:#b42318;  --danger-soft:#fee4e2; --info:#175cd3; --info-soft:#e0eaff; --neutral-soft:#f2f4f7;
+  --c1:#7c3aed; --c2:#0e7490; --c3:#15803d; --c4:#b45309; --c5:#be185d; --c6:#1d4ed8; --c7:#475467;
+  --font:"Segoe UI Variable Text","Segoe UI",Arial,sans-serif;
+  --fs-xs:12px; --fs-sm:13px; --fs-base:14px; --fs-md:15px; --fs-lg:18px; --fs-xl:22px; --fs-2xl:28px;
+  --lh-tight:1.25; --lh:1.5; --fw-reg:400; --fw-med:500; --fw-semi:600; --fw-bold:700;
+  --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:20px; --sp-6:24px; --sp-8:32px;
+  --radius-sm:6px; --radius:10px; --radius-lg:14px; --radius-pill:999px;
+  --shadow-1:0 1px 2px rgba(16,24,40,.06),0 1px 3px rgba(16,24,40,.08); --shadow-2:0 8px 24px rgba(16,24,40,.12);
+  --ease:cubic-bezier(.2,.8,.2,1); --dur:160ms;
+  --bg:var(--background); --panel:var(--surface); --ink:var(--foreground); --muted:var(--muted-foreground);
+  --line:var(--divider); --accent:var(--primary); --accent-soft:var(--primary-soft);
+  --ok:var(--success); --ok-soft:var(--success-soft); --warn:var(--warning); --warn-soft:var(--warning-soft);
+  --bad:var(--danger); --bad-soft:var(--danger-soft);
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+*{box-sizing:border-box}
+body{margin:0;font-family:var(--font);font-size:var(--fs-base);line-height:var(--lh);background:var(--background);color:var(--foreground)}
+:focus-visible{outline:2px solid var(--ring);outline-offset:2px;border-radius:var(--radius-sm)}
+.btn{display:inline-flex;align-items:center;gap:var(--sp-2);min-height:32px;padding:0 var(--sp-3);border:1px solid var(--border);background:var(--surface);color:var(--foreground);border-radius:var(--radius-sm);font:inherit;font-weight:var(--fw-med);cursor:pointer;transition:background var(--dur) var(--ease),border-color var(--dur),transform 80ms;white-space:nowrap}
+.btn:hover{background:var(--surface-2);border-color:var(--border-strong)} .btn:active{transform:scale(.98)}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.btn.primary{background:var(--primary);border-color:var(--primary);color:var(--primary-foreground)} .btn.primary:hover{background:var(--primary-hover)}
+.btn.danger{background:var(--danger);border-color:var(--danger);color:#fff}
+.btn.ghost{background:transparent;border-color:transparent;color:var(--muted-foreground)} .btn.ghost:hover{background:var(--surface-3);color:var(--foreground)}
+.btn.sm{min-height:28px;padding:0 var(--sp-2);font-size:var(--fs-sm)}
+.btn[aria-pressed="true"]{background:var(--primary-soft);border-color:var(--primary);color:var(--primary)}
+.pill{display:inline-flex;align-items:center;gap:4px;padding:2px 10px;border-radius:var(--radius-pill);font-size:var(--fs-xs);font-weight:var(--fw-semi);line-height:18px;white-space:nowrap}
+.pill::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.pill.nodot::before{display:none}
+.p-ok{background:var(--success-soft);color:var(--success)}.p-warn{background:var(--warning-soft);color:var(--warning)}
+.p-bad{background:var(--danger-soft);color:var(--danger)}.p-solid-bad{background:var(--danger);color:#fff}.p-info{background:var(--info-soft);color:var(--info)}
+.p-mute{background:var(--neutral-soft);color:var(--muted-foreground)}.p-acc{background:var(--primary-soft);color:var(--primary)}
+.course{background:var(--surface);border:1px solid var(--divider);border-radius:var(--radius-lg);box-shadow:var(--shadow-1);margin-bottom:var(--sp-4);overflow:hidden}
+.card-head{all:unset;box-sizing:border-box;width:100%;display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);padding:var(--sp-3) var(--sp-4);cursor:pointer;border-bottom:1px solid var(--divider);background:var(--surface-2)}
+.card-head:focus-visible{outline:2px solid var(--ring);outline-offset:-2px}
+.course>h2,.course .hd{margin:0;padding:var(--sp-3) var(--sp-4);font-size:var(--fs-md);background:var(--surface-2);border-bottom:1px solid var(--divider);display:flex;justify-content:space-between;align-items:center;gap:var(--sp-3)}
+.card-head .ttl{font-size:var(--fs-md);font-weight:var(--fw-bold)}
+.course .body{padding:var(--sp-2) var(--sp-4) var(--sp-3)}
+.group h3{font-size:var(--fs-sm);color:var(--muted-foreground);margin:var(--sp-3) 0 var(--sp-1)}
+.row{display:flex;align-items:center;gap:var(--sp-3);padding:var(--sp-2) var(--sp-2);margin-inline:calc(var(--sp-2) * -1);border-bottom:1px solid var(--divider);border-radius:var(--radius-sm);transition:background var(--dur)}
+.row:last-child{border-bottom:0}
+.row:hover{background:var(--surface-2)}
+.row .main{flex:1;min-width:0}
+.row .title{font-weight:var(--fw-semi);unicode-bidi:plaintext;text-align:start}
+.sub{color:var(--muted-foreground);font-size:var(--fs-xs);margin-top:2px;line-height:var(--lh)}
+.meta{color:var(--muted-foreground);font-size:var(--fs-xs)}
+.link{all:unset;color:var(--primary);cursor:pointer;font-weight:inherit;border-radius:3px}
+.link:hover{text-decoration:underline}
+.link:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+.check{all:unset;box-sizing:border-box;width:22px;height:22px;flex:none;display:inline-grid;place-items:center;cursor:pointer;border:2px solid var(--border-strong);border-radius:6px;background:var(--surface);color:#fff;font-weight:700;font-size:13px}
+.check:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+.check[aria-checked="true"],.check.on{background:var(--success);border-color:var(--success)}
+.check.static{cursor:default}.check.dim{border-style:dashed;cursor:default;opacity:.6}
+select,input,textarea{font:inherit;min-height:32px;padding:4px var(--sp-2);border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface);color:var(--foreground)}
+input[type=checkbox],input[type=radio]{min-height:auto;accent-color:var(--primary);width:16px;height:16px}
+textarea{resize:vertical}
+.toolbar{display:flex;gap:var(--sp-2) var(--sp-3);align-items:center;margin-bottom:var(--sp-3);flex-wrap:wrap}
+.toolbar label{display:inline-flex;gap:6px;align-items:center}
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:var(--radius-sm);overflow:hidden}
+.seg .btn{border:0;border-radius:0;min-height:30px}.seg .btn+.btn{border-inline-start:1px solid var(--border)}
+.empty{color:var(--muted-foreground);padding:var(--sp-6);text-align:center}
+.form{background:var(--surface);border:1px solid var(--divider);border-radius:var(--radius-lg);padding:var(--sp-4);margin-bottom:var(--sp-4);display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:var(--sp-3);align-items:end;box-shadow:var(--shadow-1)}
+.form label{display:flex;flex-direction:column;gap:4px;font-size:var(--fs-xs);color:var(--muted-foreground)}
+.form .actions{grid-column:1/-1;display:flex;gap:var(--sp-2)}
+.form .wide{grid-column:1/-1}
+table{width:100%;border-collapse:collapse;background:var(--surface);border:1px solid var(--divider);border-radius:var(--radius-lg);overflow:hidden}
+th,td{padding:var(--sp-3) var(--sp-4);text-align:start;border-bottom:1px solid var(--divider)}
+th{background:var(--surface-2);font-size:var(--fs-xs);color:var(--muted-foreground)}
+.notice{padding:10px 12px;border-radius:var(--radius-sm);margin:10px 0;font-size:var(--fs-sm)}
+.n-warn{background:var(--warning-soft);color:var(--warning)}.n-bad{background:var(--danger-soft);color:var(--danger)}.n-info{background:var(--info-soft);color:var(--info)}.n-ok{background:var(--success-soft);color:var(--success)}
+.notice .btn{margin-inline-start:8px}
+.notice ul{margin:6px 0 0;padding-inline-start:20px}
+.ltr{direction:ltr;unicode-bidi:isolate;display:inline-block}
+.tag{display:inline-block;padding:0 6px;border-radius:4px;font-size:var(--fs-xs);font-weight:var(--fw-semi);margin-inline-end:4px}
+.t-bad{background:var(--danger-soft);color:var(--danger)}.t-ok{background:var(--success-soft);color:var(--success)}.t-mute{background:var(--neutral-soft);color:var(--muted-foreground)}
+.watched .title{color:var(--muted-foreground);text-decoration:line-through}
+.chip{display:inline-block;font-size:var(--fs-xs);padding:0 8px;border-radius:var(--radius-pill);border:1px solid currentColor;margin-inline-end:6px;font-weight:var(--fw-semi)}
+
+/* header */
+header{display:flex;align-items:center;gap:var(--sp-3);padding:6px var(--sp-4);background:var(--surface);border-bottom:1px solid var(--divider);position:sticky;top:0;z-index:5}
+header h1{font-size:var(--fs-md);margin:0;color:var(--foreground);white-space:nowrap;display:flex;align-items:center;gap:8px}
+header h1 img{width:28px;height:28px;display:block}
+.g-rsv{background:repeating-linear-gradient(45deg,#d9f99d,#d9f99d 6px,#ecfccb 6px,#ecfccb 12px);color:#365314;border:1px solid #84cc16}
+#fetched{white-space:nowrap;width:170px;flex-shrink:0;overflow:hidden;text-overflow:ellipsis}
+.live-badge{border:1px solid var(--danger);cursor:pointer;flex-shrink:0}
+.live-badge[hidden]{display:none}
+.cmd{display:flex;gap:8px;align-items:center;margin:6px 0;flex-wrap:wrap}
+.cmd code{background:var(--surface-2, #f3f4f6);padding:4px 8px;border-radius:6px;font-size:12px;user-select:all;word-break:break-all}
+.live-badge:focus-visible{outline:2px solid var(--danger);outline-offset:2px}
+main{padding:var(--sp-5);max-width:1200px;margin:0 auto}
+header .spacer{flex:1}
+.shell{display:flex;align-items:flex-start}
+.content{flex:1;min-width:0}
+#banners:not(:empty){padding:var(--sp-4) var(--sp-5) 0;max-width:1200px;margin:0 auto}
+#side{position:sticky;top:45px;height:calc(100vh - 45px);width:196px;flex-shrink:0;display:flex;flex-direction:column;background:var(--surface);border-inline-end:1px solid var(--divider);padding:8px 6px;overflow-y:auto}
+#side nav{display:flex;flex-direction:column;gap:2px;overflow:visible;flex:1}
+#side .grp{font-size:var(--fs-xs);color:var(--muted-foreground);font-weight:var(--fw-semi);padding:10px 10px 4px;letter-spacing:.02em}
+#side button{display:flex;align-items:center;gap:10px;width:100%;border:0;background:transparent;padding:7px 10px;border-radius:var(--radius-sm);cursor:pointer;font:inherit;font-size:var(--fs-sm);color:var(--muted-foreground);text-align:start;min-height:34px}
+#side button:hover{background:var(--surface-3);color:var(--foreground)}
+#side button[aria-current="page"]{background:var(--primary-soft);color:var(--primary);font-weight:var(--fw-semi)}
+#side .ic{width:18px;text-align:center;font-size:15px;flex-shrink:0}
+#side .lb{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#side .badge{min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--neutral-soft);color:var(--foreground);font-size:11px;font-weight:var(--fw-semi);display:inline-grid;place-items:center}
+#side .badge.bad{background:var(--danger);color:#fff}
+#side .badge[hidden]{display:none}
+#side .side-bottom{border-top:1px solid var(--divider);padding-top:6px}
+@media (max-width:1100px){
+  #side{width:56px;padding:8px 4px}
+  #side .lb,#side .grp{display:none}
+  #side button{justify-content:center;padding:8px 0;position:relative}
+  #side .badge{position:absolute;top:2px;inset-inline-start:2px;min-width:14px;height:14px;font-size:9px;padding:0 3px}
+}
+#banners{max-width:1200px;margin:0 auto;padding:0 var(--sp-5)}
+#banners .notice{margin:var(--sp-3) 0 0}
+.progress{position:fixed;top:0;inset-inline:0;height:3px;background:var(--primary);transform-origin:right;animation:pg 1.5s var(--ease) infinite;z-index:30}
+@keyframes pg{0%{transform:scaleX(.05)}50%{transform:scaleX(.6)}100%{transform:scaleX(.95)}}
+.skel{background:linear-gradient(90deg,var(--surface-3),var(--surface-2),var(--surface-3));background-size:200% 100%;animation:sk 1.2s infinite;border-radius:var(--radius-sm);height:14px;margin:10px 0}
+@keyframes sk{to{background-position:-200% 0}}
+#toasts{position:fixed;bottom:16px;inset-inline-end:16px;display:flex;flex-direction:column;gap:8px;z-index:40;max-width:420px}
+.toast{background:var(--foreground);color:#fff;padding:8px 12px;border-radius:var(--radius);font-size:var(--fs-sm);box-shadow:var(--shadow-2);display:flex;gap:10px;align-items:center}
+.toast.err{background:var(--danger)}.toast.ok{background:var(--success)}
+.toast button{all:unset;cursor:pointer;font-weight:700;text-decoration:underline}
+.toast button:focus-visible{outline:2px solid #fff}
+
+/* modal */
+.modal-bg{position:fixed;inset:0;background:rgba(16,24,40,.45);display:none;align-items:center;justify-content:center;z-index:20}
+.modal{background:var(--surface);border-radius:var(--radius-lg);padding:var(--sp-5);width:min(600px,92vw);max-height:90vh;overflow:auto;box-shadow:var(--shadow-2)}
+.modal h3{margin-top:0}
+.modal .actions{display:flex;gap:8px;justify-content:flex-start;flex-wrap:wrap;margin-top:var(--sp-4)}
+.kv{display:grid;grid-template-columns:120px 1fr;gap:6px 10px;margin:10px 0}
+.kv>div:nth-child(odd){color:var(--muted-foreground)}
+.statement{border:1px solid var(--border);border-radius:var(--radius-sm);padding:8px 10px;background:var(--surface-2);font-size:var(--fs-sm);max-height:160px;overflow:auto;white-space:pre-wrap}
+.radio{display:flex;flex-direction:column;gap:8px;margin:10px 0}
+.radio label{display:flex;gap:8px;align-items:flex-start;padding:10px;border:1px solid var(--border);border-radius:var(--radius-sm);cursor:pointer}
+.radio label.sel{border-color:var(--primary);background:var(--primary-soft)}
+.radio label.danger{border-color:var(--danger)}
+.radio label.danger.sel{background:var(--danger-soft)}
+
+/* home */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:var(--sp-3);margin-bottom:var(--sp-4)}
+.kpi{all:unset;box-sizing:border-box;cursor:pointer;background:var(--surface);border:1px solid var(--divider);border-radius:var(--radius-lg);padding:var(--sp-4);box-shadow:var(--shadow-1)}
+.kpi:hover{border-color:var(--border-strong)}.kpi:focus-visible{outline:2px solid var(--ring)}
+.kpi .n{font-size:var(--fs-2xl);font-weight:var(--fw-bold);line-height:1.1}
+.kpi .l{color:var(--muted-foreground);font-size:var(--fs-sm)}
+.kpi-bad{border-color:var(--danger);background:var(--danger-soft)}.kpi-bad .n{color:var(--danger)}
+.changes{border-color:var(--primary)}.changes h2{display:flex;align-items:center;gap:8px}
+.chg-ic{width:24px;text-align:center;color:var(--primary);font-size:16px;flex-shrink:0}
+details.news{border-bottom:1px solid var(--divider);padding:8px 12px}details.news summary{cursor:pointer;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.news-body{white-space:pre-wrap;margin:6px 0;color:var(--foreground);font-size:var(--fs-sm)}
+.file-chips{display:flex;flex-direction:column;gap:6px;margin:6px 0}
+.file-chip{display:flex;gap:8px;align-items:center;padding:6px 10px;border-radius:var(--radius-sm);border:1px solid var(--divider)}
+.file-chip.ok{background:var(--success-soft)}.file-chip.bad{background:var(--danger-soft);border-color:var(--danger)}
+.next-watch{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:6px 16px 10px;border-bottom:1px solid var(--divider)}
+.course.late{border-color:var(--danger)}.course.late h2{color:var(--danger)}
+.home-grid{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-4)}
+.home-grid .course{margin:0}
+@media (max-width:980px){.home-grid{grid-template-columns:1fr}}
+
+/* recordings */
+.rec-grid{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-4)}
+.rec-col{border:1px solid var(--divider);border-radius:var(--radius);padding:6px 12px;min-width:0}
+.rec-col-head{font-weight:var(--fw-bold);padding:6px 0;border-bottom:1px solid var(--divider)}
+@media (max-width:900px){.rec-grid{grid-template-columns:1fr}}
+.rec-grid.one{grid-template-columns:1fr}
+.bar{height:6px;background:var(--surface-3);border-radius:99px;overflow:hidden;width:120px;display:inline-block;vertical-align:middle}
+.bar>i{display:block;height:100%;background:var(--success)}
+.rec-edit select{font-size:var(--fs-xs);min-height:28px;padding:2px 6px}
+details summary{cursor:pointer}
+.course-done{display:flex;gap:8px;align-items:center;padding:10px var(--sp-4);background:var(--surface);border:1px solid var(--divider);border-radius:var(--radius-lg);margin-bottom:var(--sp-3);color:var(--muted-foreground)}
+.course-done b{color:var(--success)}
+
+/* weekly timetable */
+.tt{position:relative;display:grid;grid-template-columns:56px repeat(6,1fr);background:var(--surface);border:1px solid var(--divider);border-radius:var(--radius-lg);overflow:hidden}
+.tt-hours{position:relative;border-inline-end:1px solid var(--divider)}
+.tt-hours div{position:absolute;inset-inline-start:6px;font-size:var(--fs-xs);color:var(--muted-foreground);transform:translateY(-8px)}
+.tt-day{position:relative;border-inline-end:1px solid var(--divider);min-width:0}
+.tt-day.today{background:var(--primary-soft)}
+.tt-head{height:34px;display:flex;align-items:center;justify-content:center;font-weight:var(--fw-semi);background:var(--surface-2);border-bottom:1px solid var(--divider)}
+.tt-day.today .tt-head{color:var(--primary)}
+.tt-line{position:absolute;inset-inline:0;border-top:1px dashed var(--divider)}
+.tt-now{position:absolute;inset-inline:0;border-top:2px solid var(--primary);z-index:2}
+.tt-block{position:absolute;inset-inline:4px;border-inline-start:4px solid;border-radius:var(--radius-sm);padding:4px 6px 4px 22px;font-size:var(--fs-xs);overflow:hidden;line-height:1.35}
+.tt-block b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;unicode-bidi:plaintext;text-align:right}
+.tt-del{all:unset;position:absolute;inset-inline-end:2px;top:2px;font-size:12px;width:24px;height:24px;display:grid;place-items:center;border-radius:4px;cursor:pointer;color:var(--muted-foreground);background:rgba(255,255,255,.7)}
+.tt-del:hover{color:var(--danger)}
+.tt-miss{all:unset;position:absolute;inset-inline-end:3px;bottom:3px;opacity:0;transition:opacity var(--dur);font-size:11px;padding:1px 6px;border-radius:4px;cursor:pointer;color:var(--primary);background:rgba(255,255,255,.85);border:1px solid var(--primary-soft)}
+.tt-block:hover .tt-miss,.tt-miss:focus-visible{opacity:1}.tt-miss:hover{background:var(--primary-soft)}.tt-miss:focus-visible{outline:2px solid var(--ring)}.tt-del:focus-visible{outline:2px solid var(--ring)}
+
+/* gantt */
+.gantt{background:var(--surface);border:1px solid var(--divider);border-radius:var(--radius-lg);overflow:hidden}
+.g-row{display:flex;min-height:48px;border-bottom:1px solid var(--divider)}
+.g-label{width:150px;flex:none;padding:12px;font-weight:var(--fw-semi);font-size:var(--fs-sm);background:var(--surface-2);border-inline-end:1px solid var(--divider)}
+.g-track{position:relative;flex:1}
+.g-headrow{min-height:40px}
+.g-week{position:absolute;top:0;bottom:0;border-right:1px solid var(--divider);font-size:var(--fs-xs);color:var(--muted-foreground);padding:3px 4px;display:flex;flex-direction:column;overflow:hidden;white-space:nowrap;line-height:1.2}
+.g-week span{font-weight:var(--fw-semi);color:var(--foreground)}
+.g-body{position:relative}
+.g-overlay{position:absolute;inset:0;display:flex;pointer-events:none}
+.g-overlay .g-label{background:transparent;border:0}
+.g-today{position:absolute;top:0;bottom:0;border-right:2px solid var(--primary)}
+.g-today span{position:absolute;bottom:2px;right:4px;font-size:var(--fs-xs);color:var(--primary);font-weight:700;background:var(--surface);padding:0 3px;border-radius:3px}
+.g-bar{position:absolute;top:6px;height:14px;border-radius:4px;font-size:var(--fs-xs);line-height:14px;overflow:hidden;white-space:nowrap;padding:0 4px}
+.g-sem{background:#ddd6fe;color:#3b0764}.g-exam{background:var(--info-soft);color:var(--info);border:1px solid #b2ccff}.g-hol{top:26px;background:var(--warning-soft);color:var(--warning)}
+.g-dot{all:unset;box-sizing:border-box;position:absolute;top:13px;width:20px;height:20px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px rgba(16,24,40,.25);font-size:11px;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;cursor:pointer;z-index:1}
+.g-dot:hover{transform:scale(1.15);z-index:3}
+.g-dot:focus-visible{outline:2px solid var(--ring);outline-offset:2px;z-index:3}
+.g-dot.lg{position:static;display:inline-flex;vertical-align:middle;margin:0 4px 0 2px;cursor:default;width:18px;height:18px}
+.g-open{background:var(--warning)}.g-done{background:var(--success)}.g-late{background:var(--danger)}.g-future{background:var(--surface);border-color:var(--border-strong);color:var(--muted-foreground);box-shadow:none}
+.g-test{background:var(--foreground);width:22px;height:22px;top:12px;border-radius:5px}
+.g-ms{background:var(--primary);border-radius:3px;transform:rotate(45deg);width:12px;height:12px;top:28px;cursor:help}
+.g-ms:hover{transform:rotate(45deg) scale(1.2)}
+.g-mk{background:#be185d}
+.g-out{outline:2px dashed var(--danger);outline-offset:2px}
+.kmedia{border:1px solid var(--divider);border-radius:var(--radius);padding:4px 12px 10px;margin:8px 0;background:var(--surface-2)}
+.ag-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px}
+.ag-result{line-height:1.7;max-height:60vh;overflow:auto;padding:8px 12px;border:1px solid var(--divider);border-radius:var(--radius);background:var(--surface-2)}
+.ag-result h3,.ag-result h4{margin:10px 0 4px}
+.rec-col-head .bar,.card-head .bar{display:none}
+.ag-picker{border:1px solid var(--divider);border-radius:var(--radius);padding:6px 12px 10px;margin:8px 0;background:var(--surface-2)}
+.ag-list{max-height:320px;overflow:auto;border-top:1px solid var(--divider)}
+.ag-list label.row{cursor:pointer}
+.ag-list .dim{opacity:.55}
+</style>
+</head>
+<body>
+<div class="progress" id="progress" hidden></div>
+<header>
+  <h1><img src="logo.svg" alt="" aria-hidden="true">BGU Manager</h1>
+  <span class="spacer"></span>
+  <button class="pill p-bad nodot live-badge" id="liveBadge" data-act="go" data-tab="set" hidden title="הגשה אמיתית ל-Moodle מופעלת. לחץ כדי לכבות בהגדרות. נכבית אוטומטית כשסוגרים את האפליקציה.">⚠ הגשה אמיתית פעילה</button>
+  <span class="meta" id="fetched" aria-live="polite"></span>
+  <button class="btn sm" id="refreshBtn" data-act="refresh">↻ רענון</button>
+</header>
+<div class="shell">
+<aside id="side" aria-label="ניווט">
+  <nav id="nav" aria-label="לשוניות">
+    <div class="grp">לימודים</div>
+    <button data-tab="home" title="היום"><span class="ic" aria-hidden="true">⌂</span><span class="lb">היום</span><span class="badge" data-badge="home" hidden></span></button>
+    <button data-tab="rec" title="הקלטות"><span class="ic" aria-hidden="true">▶</span><span class="lb">הקלטות</span><span class="badge" data-badge="rec" hidden></span></button>
+    <button data-tab="mat" title="חומרי קורס"><span class="ic" aria-hidden="true">▤</span><span class="lb">חומרי קורס</span><span class="badge" data-badge="mat" hidden></span></button>
+    <button data-tab="log" title="יומן למידה"><span class="ic" aria-hidden="true">✎</span><span class="lb">יומן למידה</span><span class="badge" data-badge="log" hidden></span></button>
+    <button data-tab="agent" title="סוכן לימוד"><span class="ic" aria-hidden="true">✦</span><span class="lb">סוכן לימוד</span><span class="badge" data-badge="agent" hidden></span></button>
+    <div class="grp">זמנים</div>
+    <button data-tab="asg" title="עבודות ומטלות"><span class="ic" aria-hidden="true">✓</span><span class="lb">עבודות ומטלות</span><span class="badge" data-badge="asg" hidden></span></button>
+    <button data-tab="week" title="מערכת שבועית"><span class="ic" aria-hidden="true">▦</span><span class="lb">מערכת שבועית</span><span class="badge" data-badge="week" hidden></span></button>
+    <button data-tab="exams" title="לוח מבחנים"><span class="ic" aria-hidden="true">◷</span><span class="lb">לוח מבחנים</span><span class="badge" data-badge="exams" hidden></span></button>
+    <button data-tab="gantt" title="גאנט סמסטר"><span class="ic" aria-hidden="true">═</span><span class="lb">גאנט סמסטר</span><span class="badge" data-badge="gantt" hidden></span></button>
+    <div class="grp">מעקב</div>
+    <button data-tab="mk" title="השלמות ומשימות"><span class="ic" aria-hidden="true">↺</span><span class="lb">השלמות ומשימות</span><span class="badge" data-badge="mk" hidden></span></button>
+    <button data-tab="rsv" title="מילואים"><span class="ic" aria-hidden="true">★</span><span class="lb">מילואים</span><span class="badge" data-badge="rsv" hidden></span></button>
+  </nav>
+  <div class="side-bottom"><button data-tab="set" title="הגדרות"><span class="ic" aria-hidden="true">⚙</span><span class="lb">הגדרות</span><span class="badge" data-badge="set" hidden></span></button></div>
+</aside>
+<div class="content">
+<div id="banners"></div>
+<main id="main" tabindex="-1"></main>
+</div>
+</div>
+<div id="toasts" aria-live="polite" role="status"></div>
+<div class="modal-bg" id="modalBg"><div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"></div></div>
+
+<script>
+"use strict";
+/* ============ basics ============ */
+function lsGet(k, d){ try{ const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); }catch(e){ return d; } }
+function lsSet(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+const S = {tab: "home", data: {}, local: null, acad: {}, mat: {}, drafts: {}, skipKeep: new Set(), formOpen: {},
+  hideDone: lsGet("hideDone", true), showFuture: lsGet("showFuture", false), showHidden: false,
+  asgSort: lsGet("asgSort", "course"), recFilter: lsGet("recFilter", "unwatched"), recOpen: lsGet("recOpen", {}), recExtras: lsGet("recExtras", {}),
+  recEdit: {}, showDup: {}, matCourse: null, matCat: "הכל", agentCourse: "", enrolled: null,
+  busy: false, statusTxt: "", refreshErr: "", dismissed: false};
+const api = () => window.pywebview.api;
+const esc = t => String(t ?? "").replace(/[&<>"'`]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;","`":"&#96;"}[c]));
+const $ = sel => document.querySelector(sel);
+const nowS = () => Date.now()/1000;
+const DAYS = ["א׳","ב׳","ג׳","ד׳","ה׳","ו׳","ש׳"];
+const pad = n => String(n).padStart(2,"0");
+function fmt(ts, withTime = true){
+  if(!ts) return "—";
+  const d = new Date(ts*1000);
+  return `יום ${DAYS[d.getDay()]} ${pad(d.getDate())}.${pad(d.getMonth()+1)}.${d.getFullYear()}` + (withTime ? ` ${pad(d.getHours())}:${pad(d.getMinutes())}` : "");
+}
+function fmtShort(ts, withTime = true){
+  if(!ts) return "—";
+  const d = new Date(ts*1000), y = d.getFullYear() === new Date().getFullYear() ? "" : "." + String(d.getFullYear()).slice(2);
+  return `${DAYS[d.getDay()]} ${pad(d.getDate())}.${pad(d.getMonth()+1)}${y}` + (withTime ? ` ${pad(d.getHours())}:${pad(d.getMinutes())}` : "");
+}
+function fmtDate(s){ return s ? fmtShort(d2ts(s), false) : "—"; }
+function todayLocal(){ const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; }
+function d2ts(s){ return new Date(s + "T12:00:00").getTime()/1000; }
+function dayStart(ts){ const d = new Date(ts*1000); d.setHours(0,0,0,0); return d.getTime()/1000; }
+function dayDiff(ts){ return Math.round((dayStart(ts) - dayStart(nowS())) / 86400); }
+function daysWord(n){ return n === 1 ? "יום אחד" : n === 2 ? "יומיים" : `${n} ימים`; }
+/* relative due: היום / מחר / עוד N ימים / עבר; red in the last 48 hours */
+function relDue(ts){
+  if(!ts) return null;
+  const left = ts - nowS(), d = dayDiff(ts);
+  let txt;
+  if(left < 0) txt = d === 0 ? "עבר היום" : d === -1 ? "עבר אתמול" : `עבר לפני ${daysWord(-d)}`;
+  else if(d === 0) txt = "היום";
+  else if(d === 1) txt = "מחר";
+  else txt = `עוד ${daysWord(d)}`;
+  const cls = left < 0 || left < 48*3600 ? "p-bad" : d <= 7 ? "p-warn" : "p-mute";
+  return {txt, cls};
+}
+function relPill(ts){ const r = relDue(ts); return r ? `<span class="pill ${r.cls}">${esc(r.txt)}</span>` : ""; }
+function bdi(t){ return `<bdi class="ltr">${esc(t)}</bdi>`; }
+
+/* ============ courses (ids; older entries store only the course name) ============ */
+function courseIds(){ const l = (S.local && S.local.courses) || []; return l.length ? l.map(c => String(c.id)) : (S.data.order || Object.keys(S.data.courses || {})); }
+function courseName(cid){ const l = ((S.local && S.local.courses) || []).find(c => String(c.id) === String(cid)); return l ? l.name : ((S.data.courses || {})[cid] || String(cid)); }
+function nameMap(){ const m = {}; Object.entries(S.data.courses || {}).forEach(([k,v]) => m[v] = k); ((S.local && S.local.courses) || []).forEach(c => m[c.name] = String(c.id)); return m; }
+function entryCid(e){ return (e && e.course_id) || nameMap()[e && e.course] || ""; }
+function entryCourse(e){ const c = entryCid(e); return c ? courseName(c) : (e.course || "אחר"); }
+function courseColor(cid){ const i = courseIds().indexOf(String(cid)); return `var(--c${i >= 0 ? (i % 6) + 1 : 7})`; }
+function courseOptions(selCid){ return courseIds().map(c => `<option value="${esc(courseName(c))}" ${String(c) === String(selCid) ? "selected" : ""}>${esc(courseName(c))}</option>`).join("") + `<option value="אחר">אחר</option>`; }
+
+/* ============ api wrapper, toasts ============ */
+async function call(name, ...args){
+  try{
+    const f = api()[name];
+    if(typeof f !== "function") throw new Error("הפעולה לא זמינה: " + name);
+    return await f(...args);
+  }catch(e){ toast("שגיאה: " + (e && e.message ? e.message : e), {kind: "err", ms: 7000}); return null; }
+}
+function setLocal(r){ S.local = r; ["hidden","manual_done","rec_kind","rec_watched","rec_staff","staff_roles","staff_extra"].forEach(k => S.local[k] = S.local[k] || {}); ["timetable","exams","makeups","learning_log","courses","reserve_periods"].forEach(k => S.local[k] = S.local[k] || []); S.local.settings = S.local.settings || {submit_mode: "off"}; }
+async function mut(name, ...args){
+  const r = await call(name, ...args);
+  if(!r) return false;
+  if(r._error){ toast(r._error, {kind: "err", ms: 9000}); return false; }
+  setLocal(r); return true;
+}
+const TOASTS = [];
+function toast(msg, o = {}){
+  const box = $("#toasts"), el = document.createElement("div");
+  el.className = "toast " + (o.kind || "");
+  el.innerHTML = `<span>${esc(msg)}</span>` + (o.action ? `<button data-act="toastAction" data-i="${TOASTS.length}">${esc(o.action.label)}</button>` : "");
+  if(o.action) TOASTS.push({fn: o.action.fn, el});
+  box.appendChild(el);
+  const i = o.action ? TOASTS.length - 1 : -1;
+  setTimeout(() => { el.remove(); if(i >= 0) TOASTS[i] = null; }, o.ms || (o.action ? 6000 : 3000));
+}
+
+/* ============ modal (role=dialog, Esc, backdrop, focus trap, focus return) ============ */
+const M = {open: false, locked: false, ret: null, onClose: null};
+function openModal(html, opts = {}){
+  if(!M.open) M.ret = document.activeElement;
+  M.onClose = opts.onClose || null;
+  $("#modal").innerHTML = html;
+  $("#modalBg").style.display = "flex"; M.open = true;
+  setTimeout(() => { const m = $("#modal"); const f = m.querySelector("[autofocus]") || m.querySelector("button:not([disabled]),input,select,textarea"); if(f) f.focus(); }, 0);
+}
+function closeModal(force){
+  if(!M.open) return;
+  if(M.locked && !force){ toast("הפעולה בתהליך, אי אפשר לסגור עכשיו"); return; }
+  $("#modalBg").style.display = "none"; $("#modal").innerHTML = ""; M.open = false; M.locked = false;
+  const cb = M.onClose; M.onClose = null; if(cb) cb();
+  if(M.ret && document.contains(M.ret)) M.ret.focus();
+}
+function askConfirm(msg, ok = "אישור", danger = false){
+  return new Promise(res => {
+    let done = false; const fin = v => { if(!done){ done = true; res(v); } };
+    openModal(`<h3 id="modalTitle">אישור</h3><p>${esc(msg)}</p><div class="actions">
+      <button class="btn ${danger ? "danger" : "primary"}" data-act="cfOk" autofocus>${esc(ok)}</button><button class="btn" data-act="closeModal">ביטול</button></div>`,
+      {onClose: () => fin(false)});
+    M.cf = () => { fin(true); closeModal(); };
+  });
+}
+document.addEventListener("keydown", e => {
+  if(!M.open) return;
+  if(e.key === "Escape"){ e.preventDefault(); closeModal(); return; }
+  if(e.key === "Tab"){
+    const f = [...$("#modal").querySelectorAll("button:not([disabled]),input:not([disabled]),select,textarea,[tabindex]:not([tabindex='-1'])")];
+    if(!f.length) return;
+    const first = f[0], last = f[f.length-1];
+    if(e.shiftKey && document.activeElement === first){ e.preventDefault(); last.focus(); }
+    else if(!e.shiftKey && document.activeElement === last){ e.preventDefault(); first.focus(); }
+    else if(!$("#modal").contains(document.activeElement)){ e.preventDefault(); first.focus(); }
+  }
+});
+
+/* ============ shared state helpers ============ */
+const KINDS = ["הרצאה","תרגול","לא מסווג"];
+function recKind(it){ return S.local.rec_kind[it.id] || it.auto_kind; }
+function staffOf(cid){
+  const base = ((S.data.staff || {})[cid] || []), extra = (S.local.staff_extra[cid] || []);
+  const roles = S.local.staff_roles[cid] || {};
+  return [...new Set([...base, ...extra])].map(n => ({name: n, role: roles[n] || ""}));
+}
+function semesterRange(){
+  const A = S.acad || {}; if(!A.semester_start) return null;
+  const lastExam = (S.local.exams || []).reduce((m,e) => Math.max(m, e.date ? d2ts(e.date) : 0), 0);
+  return {from: d2ts(A.semester_start) - 30*86400, to: Math.max(d2ts(A.next_semester_start || A.semester_end), lastExam) + 30*86400};
+}
+function outOfRange(ts){ const r = semesterRange(); return !!(r && ts && (ts > r.to || ts < r.from)); }
+function asgState(a){
+  const now = nowS(), manual = S.local.manual_done[String(a.id)];
+  if(a.locked) return {cls:"p-mute", txt:"טרם נפתחה (נעולה)", future:true};
+  if(a.status === "submitted") return {cls:"p-ok", txt:"הוגש ב-Moodle", done:true};
+  if(a.duplicate_of_submitted) return {cls:"p-mute", txt:"כפולה? כבר הגשת מטלה בשם זהה", dup:true};
+  if(manual) return {cls:"p-acc", txt:"הוגש (ידני)", title:"סימנתי כהוגש – ידני, לא ב-Moodle", done:true};
+  if(a.status === "unknown") return {cls:"p-mute", txt:"מצב לא ידוע (לא נטען מ-Moodle)"};
+  if(a.opens && a.opens > now) return {cls:"p-mute", txt:"טרם נפתחה", future:true};
+  const draft = a.status === "draft_not_submitted";
+  if((a.cutoff && a.cutoff < now) || (a.due && a.due < now && a.can_edit === false)) return {cls:"p-bad", txt: draft ? "נסגר, נשארה טיוטה" : "נסגר, לא הוגש", closed:true};
+  if(a.due && a.due < now) return {cls:"p-bad", txt: draft ? "טיוטה, באיחור – עדיין פתוח" : "באיחור – עדיין פתוח להגשה", late:true};
+  if(draft) return {cls:"p-warn", txt:"טיוטה, לא הוגש"};
+  return {cls:"p-mute", txt:"פתוח, לא הוגש"};
+}
+/* ONE pill per assignment: colour = urgency, text = state (no second pill to compare) */
+function statusPill(a){
+  const st = asgState(a);
+  if(st.done) return `<span class="pill p-ok" ${st.title ? `title="${esc(st.title)}"` : ""}>✓ ${esc(st.txt)}</span>`;
+  if(st.closed) return `<span class="pill p-solid-bad">✕ ${esc(st.txt)}</span>`;
+  if(st.late) return `<span class="pill p-bad">! ${esc(st.txt)}</span>`;
+  if(st.dup || st.future || a.status === "unknown") return `<span class="pill p-mute">${esc(st.txt)}</span>`;
+  const r = relDue(a.due);
+  const draft = a.status === "draft_not_submitted" ? " · טיוטה" : "";
+  return r ? `<span class="pill ${r.cls}" title="${esc(st.txt)}">${esc(r.txt)}${draft}</span>` : `<span class="pill p-mute">${esc(st.txt)}</span>`;
+}
+function canSubmit(a){ const st = asgState(a); return !a.locked && !st.done && !st.dup && !st.future && !st.closed && a.can_edit !== false && a.status !== "unknown"; }
+function quizState(q){
+  const now = nowS();
+  if(q.grade_pending) return {cls:"p-info", txt:"הוגש, ממתין לציון", done: true};
+  if(q.done) return {cls:"p-ok", txt:"הושלם", done:true};
+  if(q.finished) return {cls:"p-bad", txt:"מתחת לסף"};
+  if(q.due && q.due < now) return {cls:"p-mute", txt:"לא בוצע, עבר המועד", past:true};
+  return {cls:"p-warn", txt:"לא בוצע"};
+}
+/* open items with a due date, for the home screen */
+function openItems(){
+  const out = [], A = S.data.assignments || {}, now = nowS();
+  for(const cid of courseIds()){
+    const c = A[cid]; if(!c) continue;
+    for(const a of c.assignments){
+      if(S.local.hidden[String(a.id)] || !a.due) continue;
+      const st = asgState(a);
+      if(st.done || st.dup || st.future || st.closed) continue;
+      out.push({type:"מטלה", cid, name:a.name, due:a.due, url:a.url, st, a});
+    }
+    for(const q of c.quizzes){
+      const st = quizState(q);
+      if(st.done || st.past || !q.due) continue;
+      out.push({type:"בוחן", cid, name:q.name, due:q.due, url:q.url, st});
+    }
+  }
+  return out.sort((x,y) => x.due - y.due);
+}
+
+/* ============ HOME ============ */
+function itemRow(it){
+  return `<div class="row"><div class="main"><div class="title"><button class="link" data-act="url" data-url="${esc(it.url)}">${esc(it.name)}</button></div>
+    <div class="sub"><span class="chip" style="color:${courseColor(it.cid)}">${esc(courseName(it.cid))}</span>${esc(it.type)} · עד ${esc(fmt(it.due))}</div></div>
+    ${it.a ? statusPill(it.a) : relPill(it.due) + `<span class="pill ${it.st.cls}">${esc(it.st.txt)}</span>`}</div>`;
+}
+/* ============ Moodle sign-in (in the app; the password goes to Moodle once and is never stored) ============ */
+function signInForm(title, note){
+  return `<section class="course signin"><h2>${esc(title)}</h2><div class="body">
+    <p class="meta">${note}</p>
+    <div class="form" style="box-shadow:none;border:0;padding:0;max-width:420px">
+      <label>שם משתמש של BGU<input id="si_user" autocomplete="username" dir="ltr"></label>
+      <label>סיסמה<input id="si_pass" type="password" autocomplete="current-password" dir="ltr"></label>
+      <div class="actions"><button class="btn primary" data-act="signIn">${S.signingIn ? "מתחבר/ת…" : "התחברות"}</button></div>
+    </div>
+    <p class="meta">הסיסמה נשלחת פעם אחת ל-Moodle של BGU ולא נשמרת. במחשב נשמר רק "טוקן" של Moodle, ב-Windows Credential Manager.</p>
+  </div></section>`;
+}
+function renderHome(){
+  if(S.auth && S.auth.signed_in === false) return signInForm("ברוכים הבאים ל-BGU Manager", "כדי להתחיל, התחבר/י עם חשבון ה-Moodle של BGU. מיד אחרי זה הקורסים שלך נטענים לבד.");
+  if(!S.data.fetched) return `<div class="empty">אין עדיין נתונים מ-Moodle.<p><button class="btn primary" data-act="refresh">רענון מ-Moodle</button></p></div>`;
+  const items = openItems(), now = nowS();
+  const late = items.filter(i => i.due < now);
+  const urgent = items.filter(i => i.due >= now && i.due - now <= 3*86400), week = items.filter(i => i.due - now > 3*86400 && i.due - now <= 7*86400);
+  const quizzesOpen = items.filter(i => i.type === "בוחן" && i.due >= now && i.due - now <= 7*86400).length;
+  const recs = [];
+  for(const cid of courseIds()){ const c = (S.data.recordings || {})[cid]; if(c) c.items.forEach(i => { const k = recKind(i); if(k !== "לא מסווג" && !S.local.rec_watched[i.id]) recs.push({...i, cid, k}); }); }
+  for(const cid of courseIds()){ const m = S.media && S.media.courses && S.media.courses[cid]; if(m) m.rows.forEach(r => { if(r.role !== "unclassified" && !S.local.rec_watched[kId(r)]) recs.push({id: kId(r), name: r.title, url: r.entry_link, lesson_ts: kts(r), cid, k: ROLE_HE[r.role]}); }); }
+  recs.sort((a,b) => (b.lesson_ts || b.uploaded_ts || 0) - (a.lesson_ts || a.uploaded_ts || 0));
+  const today = todayLocal();
+  const nextExam = (S.local.exams || []).filter(e => e.date && e.date >= today).sort((a,b) => a.date.localeCompare(b.date))[0];
+  const exDays = nextExam ? dayDiff(d2ts(nextExam.date)) : null;
+  let h = `<div class="kpis">
+    <button class="kpi" data-act="go" data-tab="asg"><div class="n">${items.filter(i => i.due >= now && i.due - now <= 7*86400).length}</div><div class="l">מטלות ובחנים לשבוע הקרוב${quizzesOpen ? (quizzesOpen === 1 ? " (מהם בוחן אחד)" : ` (מהם ${quizzesOpen} בחנים)`) : ""}</div></button>
+    <button class="kpi${late.length ? " kpi-bad" : ""}" data-act="go" data-tab="asg"><div class="n">${late.length}</div><div class="l">באיחור, עדיין פתוח להגשה</div></button>
+    <button class="kpi" data-act="go" data-tab="mk"><div class="n">${(S.local.makeups || []).length}</div><div class="l">השלמות פתוחות</div></button>
+    <button class="kpi" data-act="go" data-tab="exams"><div class="n">${nextExam ? (exDays === 0 ? "היום" : exDays) : "—"}</div><div class="l">${nextExam ? `ימים למבחן הקרוב: ${esc(entryCourse(nextExam))}, ${esc(nextExam.moed)}` : "אין מבחן קרוב בלוח"}</div></button></div>`;
+  const ch = S.data.changes || [];
+  if(ch.length){
+    const ICON = {asg_new: "＋", asg_due: "⏱", file: "📄", rec: "▶", news: "📣", grade: "★"};
+    h += `<section class="course changes"><h2>מה חדש מאז שבדקת<span class="meta">${ch.length}</span><button class="btn sm ghost" data-act="seenAll" style="margin-inline-start:auto">סימנתי שראיתי</button></h2><div class="body">` +
+      ch.slice().reverse().slice(0, 12).map(c => `<div class="row"><span class="chg-ic" aria-hidden="true">${ICON[c.kind] || "•"}</span><div class="main"><div class="title">${c.url ? `<button class="link" data-act="url" data-url="${esc(c.url)}">${esc(c.text)}</button>` : esc(c.text)}</div>
+        <div class="sub"><span class="chip" style="color:${courseColor(c.cid)}">${esc(courseName(c.cid))}</span>${esc(fmtShort(c.ts))}</div></div>
+        <button class="btn sm ghost" data-act="seenOne" data-key="${esc(c.key)}" aria-label="ראיתי">✕</button></div>`).join("") +
+      (ch.length > 12 ? `<div class="meta" style="padding:6px 12px">ועוד ${ch.length - 12}…</div>` : "") + `</div></section>`;
+  }
+  if(late.length) h += `<section class="course late"><h2>באיחור: עדיין אפשר להגיש<span class="meta">${late.length}</span></h2><div class="body">` + late.map(itemRow).join("") + `</div></section>`;
+  h += `<section class="course"><h2>דחוף: עד 3 ימים<span class="meta">${urgent.length}</span></h2><div class="body">` +
+    (urgent.length ? urgent.map(itemRow).join("") : `<div class="empty">אין מטלות או בחנים פתוחים ל-3 הימים הקרובים.</div>`) + `</div></section>`;
+  const day = new Date().getDay(), hmNow = new Date().getHours() + new Date().getMinutes()/60;
+  const classes = (S.local.timetable || []).filter(c => String(c.day) === String(day)).sort((a,b) => hm(a.start) - hm(b.start));
+  const todayBox = `<section class="course"><h2>היום במערכת<span class="meta">יום ${DAYS[day]}</span></h2><div class="body">` +
+    (classes.length ? classes.map(c => { const nowIn = hmNow >= hm(c.start) && hmNow < hm(c.end);
+      return `<div class="row"><span class="chip" style="color:${courseColor(entryCid(c))}">${bdi(c.start + "–" + c.end)}</span><div class="main"><div class="title">${esc(entryCourse(c))} <span class="pill p-mute nodot">${esc(c.kind)}</span></div><div class="sub">${esc(c.place)}</div></div>${nowIn ? `<span class="pill p-acc">עכשיו</span>` : ""}</div>`; }).join("")
+      : `<div class="empty">אין שיעורים היום. <button class="link" data-act="go" data-tab="week">למערכת השבועית</button></div>`) + `</div></section>`;
+  const weekBox = `<section class="course"><h2>בהמשך השבוע<span class="meta">${week.length}</span></h2><div class="body">` +
+    (week.length ? week.map(itemRow).join("") : `<div class="empty">אין מטלות בימים 4–7.</div>`) + `</div></section>`;
+  const mk = (S.local.makeups || []).slice().sort((a,b) => (a.plan_date || "9").localeCompare(b.plan_date || "9"));
+  const reviews = (S.local.learning_log || []).filter(x => x.review && !x.review_done);
+  const todoBox = `<section class="course"><h2>להשלים<span class="meta">${mk.length} השלמות · ${reviews.length} לחזור לפני מבחן</span></h2><div class="body">` +
+    (mk.length ? mk.slice(0,6).map(m => `<div class="row"><div class="main"><div class="title">${esc(m.title)}</div><div class="sub">${esc(entryCourse(m))}${m.plan_date ? " · להשלים עד " + esc(fmt(d2ts(m.plan_date), false)) : ""}</div></div>${m.plan_date ? relPill(d2ts(m.plan_date) + 11*3600) : ""}</div>`).join("") : "") +
+    (reviews.length ? `<div class="row"><div class="main"><button class="link" data-act="go" data-tab="log">${reviews.length} נושאים לחזור עליהם לפני מבחן ←</button></div></div>` : "") +
+    (!mk.length && !reviews.length ? `<div class="empty">אין מה להשלים. <button class="link" data-act="go" data-tab="mk">+ הוספת השלמה</button></div>` : "") + `</div></section>`;
+  const watchBox = `<section class="course"><h2>לצפות<span class="meta">${recs.length} לא נצפו</span></h2><div class="body">` +
+    (recs.length ? recs.slice(0,5).map(i => `<div class="row"><button class="check" role="checkbox" aria-checked="false" aria-label="סמן כנצפה: ${esc(i.name)}" data-act="watch" data-id="${esc(i.id)}"></button>
+      <div class="main"><div class="title"><button class="link" data-act="url" data-url="${esc(i.url)}">${esc(i.name)}</button></div><div class="sub"><span class="chip" style="color:${courseColor(i.cid)}">${esc(courseName(i.cid))}</span>${esc(i.k)} · ${esc(fmt(i.lesson_ts || i.uploaded_ts, false))}</div></div></div>`).join("")
+      : `<div class="empty">צפית בכל ההקלטות.</div>`) + `</div></section>`;
+  const news = [];
+  for(const cid of courseIds()) ((S.data.announcements || {})[cid] || []).forEach(x => { if(x.created && now - x.created < 14*86400) news.push({...x, cid}); });
+  news.sort((a,b) => b.created - a.created);
+  const newsBox = news.length ? `<section class="course"><h2>הודעות מרצים<span class="meta">14 הימים האחרונים</span></h2><div class="body">` +
+    news.slice(0, 6).map(x => `<details class="news"><summary><span class="chip" style="color:${courseColor(x.cid)}">${esc(courseName(x.cid))}</span> <b dir="auto">${esc(x.subject)}</b> <span class="meta">${esc(fmtShort(x.created))}</span></summary>
+      <div class="news-body" dir="auto">${esc(x.message)}</div><button class="link" data-act="url" data-url="${esc(x.url)}">פתח ב-Moodle ↗</button></details>`).join("") + `</div></section>` : "";
+  h += `<div class="home-grid">${todayBox}${weekBox}${todoBox}${newsBox}</div>`;
+  return h;
+}
+
+
+/* ============ COURSE MEDIA (Kaltura, "קורס מדיה") ============ */
+const ROLE_HE = {lecturer: "מרצה", ta: "מתרגל", unclassified: "לא מסווג"};
+function kts(r){ return r.created_at ? Date.parse(r.created_at) / 1000 : 0; }
+function kId(r){ return "k:" + r.course_id + ":" + r.video_id; }
+function kRow(r){
+  const id = kId(r), w = !!S.local.rec_watched[id];
+  const grp = r.course_group_hint ? ` · קב׳ ${bdi(r.course_group_hint)}` : "";
+  const warn = r.conflict ? ` <span class="pill p-warn nodot" title="${r.title_type === "other" ? "בכותרת אין 'שעור' או 'תרגיל'" : "הסוג בכותרת לא תואם לתפקיד של מי שהעלה"}">⚠ לבדוק</span>` : "";
+  return `<div class="row ${w ? "watched" : ""}">
+    <button class="check" role="checkbox" aria-checked="${w}" aria-label="נצפה: ${esc(r.title)}" data-act="watch" data-id="${esc(id)}">${w ? "✓" : ""}</button>
+    <div class="main"><div class="title"><button class="link" data-act="url" data-url="${esc(r.entry_link)}">${esc(r.title)}</button>${warn}</div>
+    <div class="sub">${esc(r.owner)} · ${bdi(r.duration || "")} · ${esc(fmt(kts(r), false))}${grp}</div></div></div>`;
+}
+function kColumn(title, people, rows, all, groupBy){
+  const seen = all.filter(r => S.local.rec_watched[kId(r)]).length;
+  let h = `<div class="rec-col"><div class="rec-col-head">${title}${people.length ? ` · <span class="meta">${people.map(esc).join(", ")}</span>` : ""}
+    <span class="meta"> · נצפו ${seen}/${all.length}</span> <span class="bar" aria-hidden="true"><i style="width:${all.length ? Math.round(seen/all.length*100) : 0}%"></i></span></div>`;
+  if(!rows.length) return h + `<div class="empty">${all.length ? "צפית בכל ההקלטות כאן." : "אין הקלטות."}</div></div>`;
+  rows = rows.slice().sort((a,b) => kts(b) - kts(a));
+  if(!groupBy) return h + rows.map(kRow).join("") + `</div>`;
+  const by = {}; rows.forEach(r => { const g = groupBy(r); (by[g] = by[g] || []).push(r); });
+  const keys = Object.keys(by).sort();
+  for(const g of keys){ if(keys.length > 1) h += `<div class="group"><h3>${esc(g)}</h3></div>`; h += by[g].map(kRow).join(""); }
+  return h + `</div>`;
+}
+function kalturaBlock(cid){
+  const m = S.media && S.media.courses && S.media.courses[cid];
+  if(!m) return "";
+  const filt = arr => S.recFilter === "unwatched" ? arr.filter(r => !S.local.rec_watched[kId(r)]) : arr;
+  const all = m.rows || [], L = all.filter(r => r.role === "lecturer"), T = all.filter(r => r.role === "ta"), U = all.filter(r => r.role === "unclassified");
+  const people = role => Object.entries(m.owner_roles || {}).filter(([o, r]) => r === role).map(([o]) => o);
+  let h = `<div class="kmedia"><div class="rec-col-head" style="border:0">קורס מדיה (Kaltura) · ${m.total} סרטונים${m.complete ? "" : " · <span class=\"pill p-warn nodot\">נטען חלקית</span>"} <span class="meta">· עודכן ${esc(fmt(m.fetched))}</span></div>`;
+  const pend = Object.entries(m.owner_roles || {}).filter(([o, r]) => !r);
+  if(pend.length){
+    h += `<div class="notice n-info"><b>מי מעלה ההקלטות?</b> Moodle מסמן רק את המרצה (איש הקשר של הקורס). לשאר קבע תפקיד פעם אחת:` +
+      pend.map(([o]) => { const s = (m.suggestions || {})[o] || {}; const sg = s.suggest || "";
+        return `<div class="row"><div class="main"><div class="title">${esc(o)}</div><div class="sub">${s.n || 0} הקלטות · ${s.lecture || 0} "שעור", ${s.tutorial || 0} "תרגיל"${sg ? ` · מוצע: ${sg}` : ""}</div></div>
+          <button class="btn sm ${sg === "מתרגל" ? "primary" : ""}" data-act="ownerRole" data-cid="${esc(cid)}" data-name="${esc(o)}" data-role="מתרגל">מתרגל/ת</button>
+          <button class="btn sm ${sg === "מרצה" ? "primary" : ""}" data-act="ownerRole" data-cid="${esc(cid)}" data-name="${esc(o)}" data-role="מרצה">מרצה</button></div>`; }).join("") + `</div>`;
+  }
+  if(S.recFilter === "unwatched" && !filt(L).length && !filt(T).length && L.length + T.length) h += `<div class="notice n-ok">צפית בכל ההקלטות מקורס מדיה בקורס הזה.</div>`;
+  else if(L.length || T.length){
+    const cols = [];
+    if(L.length) cols.push(kColumn("הרצאות", people("מרצה"), filt(L), L));
+    if(T.length) cols.push(kColumn("תרגולים", people("מתרגל"), filt(T), T, r => r.owner + (r.course_group_hint ? ` · קב׳ ${r.course_group_hint}` : "")));
+    h += `<div class="rec-grid ${cols.length === 1 ? "one" : ""}">${cols.join("")}</div>`;
+  }
+  if(U.length) h += `<details class="staff"><summary class="meta">${U.length} הקלטות של מעלים בלי תפקיד</summary>${filt(U).sort((a,b) => kts(b) - kts(a)).map(kRow).join("")}</details>`;
+  const set = Object.entries(m.owner_roles || {}).filter(([o, r]) => r);
+  if(set.length && S.recEdit[cid]) h += `<div class="toolbar" style="margin-top:6px">` + set.map(([o, r]) => `<label>${esc(o)} <select aria-label="תפקיד של ${esc(o)}" data-chg="ownerRole" data-cid="${esc(cid)}" data-name="${esc(o)}">${["", "מרצה", "מתרגל"].map(x => `<option value="${x}" ${x === r ? "selected" : ""}>${x || "לא מסווג"}</option>`).join("")}</select></label>`).join(" ") + `</div>`;
+  return h + `</div>`;
+}
+async function refreshMedia(){
+  if(S.mediaBusy) return; S.mediaBusy = true; render();
+  const t = setInterval(async () => { try{ S.statusTxt = (await api().status()) || "טוען הקלטות…"; updateHeader(); }catch(e){} }, 700);
+  const r = await call("refresh_media");
+  clearInterval(t); S.mediaBusy = false; S.statusTxt = ""; updateHeader();
+  if(r && r.media) S.media = r.media;
+  if(r && !r.ok) S.mediaErr = r.error || "הטעינה נכשלה"; else S.mediaErr = "";
+  if(r && r.ok) toast("ההקלטות מקורס מדיה עודכנו", {kind: "ok"});
+  render();
+}
+
+/* ============ RECORDINGS ============ */
+function recRow(i, cid, staffNames, edit){
+  const w = !!S.local.rec_watched[i.id];
+  const date = i.lesson_ts ? `שיעור: ${fmt(i.lesson_ts,false)}` : `הועלה: ${fmt(i.uploaded_ts,false)}`;
+  const who = S.local.rec_staff[i.id] || "";
+  return `<div class="row ${w ? "watched" : ""}">
+    <button class="check" role="checkbox" aria-checked="${w}" aria-label="נצפה: ${esc(i.name)}" data-act="watch" data-id="${esc(i.id)}">${w ? "✓" : ""}</button>
+    <div class="main"><div class="title"><button class="link" data-act="url" data-url="${esc(i.url)}">${esc(i.name)}</button></div>
+    <div class="sub">${esc(i.section)} · ${esc(date)}${who && !edit ? " · " + esc(who) : ""}</div></div>
+    ${edit ? `<div class="rec-edit" style="display:flex;flex-direction:column;gap:4px">
+      <select aria-label="סוג ההקלטה" data-chg="kind" data-id="${esc(i.id)}">${KINDS.map(k => `<option ${recKind(i) === k ? "selected" : ""}>${k}</option>`).join("")}</select>
+      ${staffNames.length ? `<select aria-label="מי העביר" data-chg="recStaff" data-id="${esc(i.id)}"><option value="">— מי העביר —</option>${staffNames.map(n => `<option value="${esc(n)}" ${n === who ? "selected" : ""}>${esc(n)}</option>`).join("")}</select>` : ""}
+    </div>` : ""}</div>`;
+}
+function recColumn(title, people, items, all, cid, staffNames, edit){
+  const key = i => i.lesson_ts || i.uploaded_ts || 0;
+  items = items.slice().sort((a,b) => key(b) - key(a));
+  const seen = all.filter(i => S.local.rec_watched[i.id]).length;
+  let h = `<div class="rec-col"><div class="rec-col-head">${title}${people.length ? ` · <span class="meta">${people.map(esc).join(", ")}</span>` : ""}
+    <span class="meta"> · נצפו ${seen}/${all.length}</span> <span class="bar" aria-hidden="true"><i style="width:${all.length ? Math.round(seen/all.length*100) : 0}%"></i></span></div>`;
+  if(!items.length) return h + `<div class="empty">${all.length ? "צפית בכל ההקלטות כאן." : "אין הקלטות."}</div></div>`;
+  const by = {};
+  items.forEach(i => { const w = S.local.rec_staff[i.id] || ""; (by[w] = by[w] || []).push(i); });
+  const groups = Object.keys(by).sort((a,b) => (a === "") - (b === ""));
+  for(const g of groups){
+    if(groups.length > 1) h += `<div class="group"><h3>${g ? esc(g) : "לא שויך למרצה/מתרגל"}</h3></div>`;
+    h += by[g].map(i => recRow(i, cid, staffNames, edit)).join("");
+  }
+  return h + `</div>`;
+}
+function portalLinks(c){
+  const cnt = {}; c.portals.forEach(p => cnt[p.name] = (cnt[p.name] || 0) + 1); const k = {};
+  return c.portals.map(p => { k[p.name] = (k[p.name] || 0) + 1;
+    return `<button class="btn sm" data-act="url" data-url="${esc(p.url)}">${esc(p.name || "פעילות מקוונת")}${cnt[p.name] > 1 ? " " + k[p.name] : ""} (הקלטות בתוך הפעילות) ↗</button>`; }).join(" ");
+}
+function renderRec(){
+  const recs = S.data.recordings;
+  if(!recs) return emptyNoData();
+  let h = `<div class="toolbar">
+    <label>הצג <select data-chg="recFilter" aria-label="סינון הקלטות"><option value="all" ${S.recFilter === "all" ? "selected" : ""}>כל ההקלטות</option><option value="unwatched" ${S.recFilter === "unwatched" ? "selected" : ""}>רק שלא צפיתי</option></select></label>
+    <button class="btn sm" data-act="recAll" data-v="1">פתח הכל</button><button class="btn sm" data-act="recAll" data-v="0">קפל הכל</button>
+    <button class="btn sm ${S.media && S.media.fetched ? "" : "primary"}" data-act="mediaRefresh" ${S.mediaBusy ? "disabled" : ""}>${S.mediaBusy ? "טוען הקלטות…" : "↻ טען הקלטות מקורס מדיה"}</button> <button class="btn sm ghost" data-act="cookieModal">הדבקת עוגייה</button>
+    ${S.media && S.media.fetched ? `<span class="meta">קורס מדיה עודכן ${esc(fmt(S.media.fetched))}</span>` : ""}
+    <details><summary class="meta">ⓘ מאיפה ההקלטות?</summary><div class="meta" style="max-width:640px">מוצגות ההקלטות שמקושרות בדף הקורס. הקלטות Zoom שנשמרות בתוך פעילות ב-Moodle לא נגישות דרך ה-API, ולכן יש כפתור שפותח את הפעילות בדפדפן. הסיווג להרצאה/תרגול אוטומטי לפי השם; אפשר לתקן ב"עריכת סיווג".</div></details></div>`;
+  if(S.mediaErr) h += `<div class="notice n-bad" role="alert">${esc(S.mediaErr)}<div class="meta">אם פג תוקף ההתחברות: התחבר/י ל-Moodle בדפדפן, העתק/י את העוגייה MoodleSession, ולחץ/י <button class="link" data-act="cookieModal">הדבקת עוגייה</button>.</div></div>`;
+  for(const cid of courseIds()){
+    const c = recs[cid]; if(!c) continue;
+    const km = S.media && S.media.courses && S.media.courses[cid];
+    const staff = staffOf(cid), staffNames = staff.map(x => x.name);
+    const allL = c.items.filter(i => recKind(i) === "הרצאה"), allT = c.items.filter(i => recKind(i) === "תרגול"), other = c.items.filter(i => recKind(i) === "לא מסווג");
+    const filt = arr => S.recFilter === "unwatched" ? arr.filter(i => !S.local.rec_watched[i.id]) : arr;
+    const lect = filt(allL), tut = filt(allT);
+    const main = allL.length + allT.length, seen = [...allL, ...allT].filter(i => S.local.rec_watched[i.id]).length;
+    const kAll = km ? km.rows.filter(r => r.role !== "unclassified") : [], kSeen = kAll.filter(r => S.local.rec_watched[kId(r)]).length;
+    const allSeen = main + kAll.length > 0 && seen === main && kSeen === kAll.length;
+    const open_ = cid in S.recOpen ? S.recOpen[cid] !== false : !allSeen, showX = !!S.recExtras[cid], edit = !!S.recEdit[cid];
+    // next to watch: the OLDEST unwatched lecture/tutorial (course page links + course media)
+    const pend = [...[...allL, ...allT].filter(i => !S.local.rec_watched[i.id]).map(i => ({id: i.id, name: i.name, url: i.url, ts: i.lesson_ts || i.uploaded_ts || 0})),
+      ...kAll.filter(r => !S.local.rec_watched[kId(r)]).map(r => ({id: kId(r), name: r.title, url: r.entry_link, ts: kts(r)}))].sort((a, b) => a.ts - b.ts);
+    const nxt = pend[0];
+    const counts = (km ? `קורס מדיה: ${km.rows.filter(r => r.role === "lecturer").length} הרצאות · ${km.rows.filter(r => r.role === "ta").length} תרגולים · נצפו ${kSeen}/${kAll.length}` : "") +
+      (main ? `${km ? " | דף הקורס: " : ""}${allL.length} הרצאות · ${allT.length} תרגולים · נצפו ${seen}/${main}` : (km ? "" : "אין הקלטות בדף הקורס"));
+    h += `<section class="course"><button class="card-head" aria-expanded="${open_}" data-act="recToggle" data-cid="${esc(cid)}"><span class="ttl">${open_ ? "▾" : "▸"} ${esc(courseName(cid))}${allSeen ? ` <span class="pill p-ok nodot">✓ הכל נצפה</span>` : ""}</span><span class="meta">${counts} ${main ? `<span class="bar" aria-hidden="true"><i style="width:${Math.round(seen/main*100)}%"></i></span>` : ""}</span></button>`;
+    if(nxt) h += `<div class="next-watch"><button class="btn sm primary" data-act="url" data-url="${esc(nxt.url)}">▶ הבא לצפייה</button> <span dir="auto">${esc(nxt.name)}</span> <span class="meta">${nxt.ts ? esc(fmtShort(nxt.ts, false)) : ""}${pend.length > 1 ? ` · עוד ${pend.length - 1} אחריה` : ""}</span>
+      <button class="btn sm ghost" data-act="watch" data-id="${esc(nxt.id)}" aria-checked="false">✓ צפיתי</button></div>`;
+    if(open_){
+      h += `<div class="body">` + kalturaBlock(cid);
+      if(km && main) h += `<div class="rec-col-head" style="border:0;margin-top:10px">קישורים מדף הקורס</div>`;
+      h += `<div class="toolbar" style="margin:8px 0">${c.portals.length ? portalLinks(c) : ""}
+        ${main || other.length ? `<button class="btn sm ghost" aria-pressed="${edit}" data-act="recEdit" data-cid="${esc(cid)}">✎ ${edit ? "סיום עריכה" : "עריכת סיווג"}</button>` : ""}</div>`;
+      if(main){
+        if(S.recFilter === "unwatched" && !lect.length && !tut.length){
+          h += `<div class="notice n-ok">צפית בכל ההקלטות בקורס הזה.</div>`;
+        } else {
+          const cols = [];
+          if(allL.length) cols.push(recColumn("הרצאות", staff.filter(x => x.role === "מרצה").map(x => x.name), lect, allL, cid, staffNames, edit));
+          if(allT.length) cols.push(recColumn("תרגולים", staff.filter(x => x.role === "מתרגל").map(x => x.name), tut, allT, cid, staffNames, edit));
+          h += `<div class="rec-grid ${cols.length === 1 ? "one" : ""}">${cols.join("")}</div>`;
+        }
+      } else if(!km){
+        h += `<div class="notice n-info">אין בדף הקורס קישורים להקלטות שיעורים או תרגולים.${c.portals.length ? " ההקלטות נמצאות בתוך הפעילויות המקוונות (הכפתורים למעלה)." : ""}</div>`;
+      }
+      if(edit){
+        h += `<details class="staff" open><summary class="meta">סגל הקורס ותפקידים (Moodle לא מחזיר תפקידים – מגדירים כאן)</summary><div class="toolbar" style="margin-top:6px">` +
+          staff.map(sm => `<label>${esc(sm.name)} <select aria-label="תפקיד של ${esc(sm.name)}" data-chg="role" data-cid="${esc(cid)}" data-name="${esc(sm.name)}">${["","מרצה","מתרגל"].map(r => `<option value="${r}" ${sm.role === r ? "selected" : ""}>${r || "תפקיד?"}</option>`).join("")}</select></label>`).join(" ") +
+          ` <button class="btn sm" data-act="addStaff" data-cid="${esc(cid)}">+ הוסף מרצה/מתרגל</button></div></details>`;
+      }
+      if(other.length){
+        h += `<p><label><input type="checkbox" ${showX ? "checked" : ""} data-chg="recExtras" data-cid="${esc(cid)}"> הצג סרטוני עזר והדגמות (${other.length})</label> <span class="meta">${edit ? "" : "· הקלטה אמיתית שסווגה כאן בטעות? \"עריכת סיווג\""}</span></p>`;
+        if(showX) h += other.map(i => recRow(i, cid, staffNames, edit)).join("");
+      }
+      h += `</div>`;
+    }
+    h += `</section>`;
+  }
+  return h;
+}
+function staffModal(cid){
+  openModal(`<h3 id="modalTitle">הוספת מרצה/מתרגל · ${esc(courseName(cid))}</h3>
+    <div class="form" style="box-shadow:none;border:0;padding:0">
+      <label>שם<input id="st_name" autofocus maxlength="80"></label>
+      <label>תפקיד<select id="st_role"><option value="מרצה">מרצה</option><option value="מתרגל">מתרגל/ת</option></select></label></div>
+    <div class="actions"><button class="btn primary" data-act="staffSave" data-cid="${esc(cid)}">הוסף</button><button class="btn" data-act="closeModal">ביטול</button></div>`);
+}
+
+/* ============ ASSIGNMENTS ============ */
+function asgRow(a, cid, showCourse){
+  const st = asgState(a), id = String(a.id), manual = !!S.local.manual_done[id], hidden = !!S.local.hidden[id], now = nowS();
+  let check;
+  if(a.status === "submitted") check = `<span class="check on static" title="הוגש ב-Moodle" aria-label="הוגש ב-Moodle" role="img">✓</span>`;
+  else if(a.locked || st.future || st.dup) check = `<span class="check dim" aria-hidden="true"></span>`;
+  else check = `<button class="check" role="checkbox" aria-checked="${manual}" aria-label="סימון ידני: הגשתי את ${esc(a.name)}" title="סימון ידני: הגשתי (נשמר רק במחשב)" data-act="manual" data-id="${esc(id)}">${manual ? "✓" : ""}</button>`;
+  const opens = a.opens && a.opens > now ? `נפתחת: ${fmt(a.opens)} · ` : "";
+  const cut = a.cutoff && a.cutoff !== a.due ? ` · נעילה סופית: ${fmt(a.cutoff)}` : "";
+  const files = (a.submitted_files && a.submitted_files.length ? ` · קבצים: ${a.submitted_files.map(bdi).join(", ")}` : "")
+    + (a.modified && (a.status === "submitted" || a.status === "draft_not_submitted") ? ` · ${a.team ? "הצוות " : ""}${a.status === "submitted" ? "הגיש" : "שמר טיוטה"}: ${esc(fmtShort(a.modified))}` : "");
+  const oor = a.due && outOfRange(a.due) ? `<span class="pill p-warn" title="המועד ב-Moodle רחוק מטווח הסמסטר; כך הוא רשום ב-Moodle">מחוץ לטווח הסמסטר</span>` : "";
+  return `<div class="row">${check}
+    <div class="main"><div class="title"><button class="link" data-act="url" data-url="${esc(a.url)}">${esc(a.name)}</button>
+      ${a.team ? `<span class="pill p-info">הגשה בקבוצות</span>` : ""} ${oor}${a.same_name_count > 1 && !a.duplicate_of_submitted ? ` <span class="pill p-warn" title="יש בקורס ${a.same_name_count} תיבות הגשה בשם זהה (למשל תיבת מילואים). ודא שאתה מגיש לתיבה הנכונה.">יש תיבה בשם זהה</span>` : ""}</div>
+      <div class="sub">${showCourse ? `<span class="chip" style="color:${courseColor(cid)}">${esc(courseName(cid))}</span>` : ""}${a.locked && a.availability ? esc(a.availability) + " · " : ""}${esc(opens)}${a.due ? `<span title="${esc(fmt(a.due))}">הגשה עד: ${esc(fmtShort(a.due))}</span>` : "אין מועד הגשה"}${esc(cut)}${files}${a.status_reused ? ` · <span title="המצב לא נבדק מחדש ברענון הזה (רענון ידני בודק הכול)">נכון ל-${esc(a.checked ? fmtShort(a.checked) : "רענון קודם")}</span>` : ""}</div></div>
+    ${statusPill(a)}
+    ${canSubmit(a) ? (S.local.settings.submit_mode === "off"
+      ? `<button class="btn sm" data-act="url" data-url="${esc(a.url)}" title="ההגשה מתוך האפליקציה כבויה (הגדרות)">פתח ב-Moodle ↗</button>`
+      : `<button class="btn sm${S.local.settings.submit_mode === "live" ? " danger" : ""}" data-act="submit" data-id="${esc(id)}" data-cid="${esc(cid)}">${S.local.settings.submit_mode === "live" ? "הגשה" : "הגשה (בדיקה)"}</button>`) : ""}
+    ${a.locked ? "" : `<button class="btn sm ghost" data-act="hide" data-id="${esc(id)}" data-v="${hidden ? 0 : 1}" title="הסתרה מהרשימה (רק במחשב)">${hidden ? "הצג" : "הסתר"}</button>`}
+  </div>`;
+}
+function quizRow(q, cid, showCourse){
+  const st = quizState(q);
+  const g = q.best_grade != null ? `${(+q.best_grade).toFixed(1)} / ${(+q.max_grade).toFixed(0)}` + (q.pct != null ? ` (${Math.round(q.pct*100)}%)` : "") : (q.grade_pending ? "הציון עוד לא פורסם" : "אין ציון");
+  const thr = q.threshold != null ? ` · סף מעבר: ${Math.round(q.threshold*1000)/10}%` : "";
+  const due = q.due ? (q.due_source === "timeclose" ? ` · נסגר ב-${fmt(q.due)}` : ` · להשלים עד ${fmt(q.due, false)}`) : "";
+  return `<div class="row"><span class="check ${st.done ? "on" : "dim"} static" aria-hidden="true">${st.done ? "✓" : ""}</span><div class="main"><div class="title"><button class="link" data-act="url" data-url="${esc(q.url)}">${esc(q.name)}</button> <span class="pill p-mute nodot">בוחן</span></div>
+    <div class="sub">${showCourse ? `<span class="chip" style="color:${courseColor(cid)}">${esc(courseName(cid))}</span>` : ""}ניסיונות שהסתיימו: ${esc(q.finished ?? "—")} · ציון הכי טוב: ${esc(g)}${esc(thr)}${esc(due)}</div></div>
+    ${!st.done && !st.past ? relPill(q.due) : ""}<span class="pill ${st.cls}">${esc(st.txt)}</span></div>`;
+}
+function renderAsg(){
+  const A = S.data.assignments;
+  if(!A) return emptyNoData();
+  const hiddenTotal = Object.values(A).reduce((n,c) => n + c.assignments.filter(a => S.local.hidden[String(a.id)]).length, 0);
+  let h = `<div class="toolbar">
+    <label><input type="checkbox" data-chg="hideDone" ${S.hideDone ? "checked" : ""}> הסתר מה שהושלם</label>
+    <label><input type="checkbox" data-chg="showFuture" ${S.showFuture ? "checked" : ""}> הצג מטלות שטרם נפתחו</label>
+    <label><input type="checkbox" data-chg="showHidden" ${S.showHidden ? "checked" : ""}> הצג מוסתרים (${hiddenTotal})</label>
+    <span class="seg" role="group" aria-label="מיון"><button class="btn sm" aria-pressed="${S.asgSort === "course"}" data-act="asgSort" data-v="course">לפי קורס</button><button class="btn sm" aria-pressed="${S.asgSort === "due"}" data-act="asgSort" data-v="due">לפי מועד</button></span>
+    <details><summary class="meta">ⓘ</summary><div class="meta" style="max-width:560px">מצב ההגשה נלקח מ-Moodle לפי מזהה המטלה. סימון ידני והסתרה נשמרים רק במחשב ואינם משנים את Moodle.</div></details></div>`;
+  const flat = [];
+  for(const cid of courseIds()){
+    const c = A[cid]; if(!c) continue;
+    let doneN = 0, futureN = 0, hiddenN = 0;
+    const rows = [], dups = [];
+    for(const a of c.assignments.slice().sort((x,y) => (x.due || 9e12) - (y.due || 9e12))){
+      const st = asgState(a), hidden = !!S.local.hidden[String(a.id)];
+      if(hidden && !S.showHidden){ hiddenN++; continue; }
+      if(st.dup){ dups.push(a); continue; }
+      if(st.done && S.hideDone){ doneN++; continue; }
+      if(st.future && !S.showFuture){ futureN++; continue; }
+      rows.push(a);
+    }
+    const qs = [];
+    for(const q of c.quizzes.slice().sort((x,y) => (x.due || 9e12) - (y.due || 9e12))){
+      if(quizState(q).done && S.hideDone){ doneN++; continue; }
+      qs.push(q);
+    }
+    if(S.asgSort === "due"){
+      rows.forEach(a => flat.push({due: a.due, html: asgRow(a, cid, true)}));
+      qs.forEach(q => flat.push({due: q.due, html: quizRow(q, cid, true)}));
+      continue;
+    }
+    const foot = [doneN ? `${doneN} הושלמו` : "", futureN ? `${futureN} טרם נפתחו` : "", hiddenN ? `${hiddenN} מוסתרים` : ""].filter(Boolean).join(" · ");
+    const link = `<button class="link meta" data-act="url" data-url="${esc((S.data.moodle_url || "") + "/course/view.php?id=" + cid)}">לדף הקורס ↗</button>`;
+    if(!rows.length && !qs.length && !(dups.length && S.showDup[cid])){
+      h += `<div class="course-done"><b>✓</b> <span style="flex:1"><b style="color:var(--foreground)">${esc(courseName(cid))}</b> – אין מטלות פתוחות${foot ? " · " + foot : ""}${dups.length ? ` · <button class="link" data-act="showDup" data-cid="${esc(cid)}">${dups.length} תיבות כפולות?</button>` : ""}</span>${link}</div>`;
+      continue;
+    }
+    h += `<section class="course"><h2>${esc(courseName(cid))}${link}</h2><div class="body">`;
+    h += rows.map(a => asgRow(a, cid, false)).join("");
+    if(qs.length) h += `<div class="group"><h3>בחנים</h3>${qs.map(q => quizRow(q, cid, false)).join("")}</div>`;
+    if(dups.length){
+      h += `<div class="sub" style="margin:6px 0"><button class="link" data-act="showDup" data-cid="${esc(cid)}">${S.showDup[cid] ? "הסתר" : "הצג"} ${dups.length} תיבות בשם זהה למטלות שהגשת (כפולות?)</button></div>`;
+      if(S.showDup[cid]) h += dups.map(a => asgRow(a, cid, false)).join("");
+    }
+    if(foot) h += `<div class="sub" style="margin:6px 0">${foot}</div>`;
+    h += `</div></section>`;
+  }
+  if(S.asgSort === "due"){
+    flat.sort((x,y) => (x.due || 9e12) - (y.due || 9e12));
+    h += `<section class="course"><h2>כל המטלות והבחנים לפי מועד<span class="meta">${flat.length}</span></h2><div class="body">${flat.length ? flat.map(x => x.html).join("") : `<div class="empty">אין מטלות פתוחות.</div>`}</div></section>`;
+  }
+  return h;
+}
+
+/* submission dialog */
+let SUB = null;
+function findAsg(id, cid){ return ((S.data.assignments || {})[cid] || {assignments: []}).assignments.find(a => String(a.id) === String(id)); }
+function openSubmit(id, cid){
+  const a = findAsg(id, cid); if(!a) return;
+  SUB = {a, cid, files: [], accept: false, msg: ""};
+  openModal(drawSubmitHtml(), {onClose: () => { SUB = null; }});
+}
+function redrawSubmit(){ if(SUB && M.open){ $("#modal").innerHTML = drawSubmitHtml(); } }
+function drawSubmitHtml(){
+  const {a, cid} = SUB, mode = S.local.settings.submit_mode, lim = a.file_limits || {}, now = nowS();
+  let h = `<h3 id="modalTitle">הגשת מטלה</h3><div class="kv">
+    <div>קורס</div><div>${esc(courseName(cid))}</div>
+    <div>מטלה</div><div><b>${esc(a.name)}</b> <span class="meta">(מזהה ${esc(a.id)})</span></div>
+    <div>הגשה עד</div><div>${esc(fmt(a.due))} ${relPill(a.due)}</div>
+    <div>מגבלות</div><div>${lim.enabled ? `עד ${esc(lim.maxfiles || "?")} קבצים, עד ${lim.maxbytes ? Math.round(lim.maxbytes/1048576) + "MB" : "?"} לקובץ${lim.types ? ", סוגים: " + bdi(lim.types) : ""}` : "המטלה לא מקבלת קבצים"}</div>
+    <div>מצב ב-Moodle</div><div>${esc(asgState(a).txt)}</div></div>`;
+  const notes = [];
+  if(mode === "off") notes.push(["n-info", `ההגשה מתוך האפליקציה כבויה (אפשר להפעיל בהגדרות). כדי להגיש, פתח את המטלה ב-Moodle.`]);
+  if(mode === "dryrun") notes.push(["n-info", "מצב בדיקה: שום דבר לא יישלח ל-Moodle. תוצג רק רשימת הפעולות שהיו מתבצעות."]);
+  if(mode === "live") notes.push(["n-warn", "⚠ מצב אמיתי: לפני השליחה האפליקציה בודקת שוב את מצב ההגשה ב-Moodle, ואז נפתח חלון אישור של Windows עם כל הפרטים (ברירת המחדל בו היא \"לא\")."]);
+  if(a.same_name_count > 1) notes.push(["n-warn", `בקורס יש ${a.same_name_count} תיבות הגשה בשם זהה (למשל תיבת מילואים). ודא שזו התיבה הנכונה: מזהה ${a.id}.`]);
+  if(!lim.enabled) notes.push(["n-bad", `המטלה לא מקבלת קבצים${lim.onlinetext ? " (טקסט מקוון בלבד)" : ""}. יש להגיש אותה ב-Moodle.`]);
+  if(a.team) notes.push(["n-warn", "הגשה בקבוצות: ההגשה מחליפה את קבצי ההגשה של כל הצוות."]);
+  if(a.submitted_files && a.submitted_files.length) notes.push(["n-warn", "כבר קיימים קבצים בהגשה (" + a.submitted_files.join(", ") + "). ההגשה החדשה תחליף אותם."]);
+  if(a.due && a.due < now) notes.push(["n-bad", "מועד ההגשה עבר; Moodle עדיין מאפשר הגשה באיחור."]);
+  if(!a.drafts) notes.push(["n-info", "במטלה הזו אין טיוטות: שמירת הקבצים היא כבר ההגשה."]);
+  h += notes.map(([c,t]) => `<div class="notice ${c}">${esc(t)}</div>`).join("");
+  if(mode !== "off" && lim.enabled){
+    h += `<p><button class="btn" data-act="pick">בחירת קבצים…</button></p>`;
+    if(SUB.files.length){
+      const C = (SUB.check && SUB.check.files) || [], byPath = Object.fromEntries(C.map(x => [x.path, x]));
+      const sz = n => n == null ? "" : n >= 1048576 ? (n/1048576).toFixed(1) + "MB" : Math.max(1, Math.round(n/1024)) + "KB";
+      h += `<div class="file-chips">${SUB.files.map(f => { const c = byPath[f] || {};
+        return `<span class="file-chip ${c.error ? "bad" : "ok"}">${c.error ? "✕" : "✓"} ${bdi(f.split(/[\\/]/).pop())} <span class="meta">${esc(sz(c.size))}${c.error ? " · " + esc(c.error) : ""}</span>
+          <button class="link" data-act="unpick" data-path="${esc(f)}" aria-label="הסר קובץ">הסר</button></span>`; }).join("")}</div>`;
+      if(SUB.check && SUB.check.too_many) h += `<div class="notice n-bad">יותר מדי קבצים: מותר עד ${esc(SUB.check.maxfiles)}.</div>`;
+    }
+    if(a.requires_statement){
+      h += `<div class="notice n-info"><b>הצהרת הגשה</b>${a.statement ? `<div class="statement">${esc(a.statement)}</div>` : `<div>הנוסח לא הגיע מ-Moodle דרך ה-API. קרא אותו בדף המטלה: <button class="link" data-act="url" data-url="${esc(a.url)}">פתח ב-Moodle ↗</button></div>`}
+        <label style="display:flex;gap:6px;margin-top:6px"><input type="checkbox" data-chg="subAccept" ${SUB.accept ? "checked" : ""}> קראתי ואני מאשר/ת את הצהרת ההגשה</label></div>`;
+    }
+  }
+  if(SUB.msg) h += SUB.msg;
+  const badFiles = !!(SUB.check && ((SUB.check.files || []).some(x => x.error) || SUB.check.too_many));
+  const can = mode !== "off" && lim.enabled && SUB.files.length && !badFiles && (!a.requires_statement || SUB.accept) && !SUB.running;
+  h += `<div class="actions">`;
+  if(mode === "off") h += `<button class="btn primary" data-act="url" data-url="${esc(a.url)}" autofocus>פתח ב-Moodle ↗</button>`;
+  else h += `<button class="btn ${mode === "live" ? "danger" : "primary"}" data-act="doSubmit" ${can ? "" : "disabled"}>${mode === "live" ? `הגש ${SUB.files.length || ""} ${SUB.files.length === 1 ? "קובץ" : "קבצים"} ל-Moodle${a.submitted_files && a.submitted_files.length ? " (מחליף את הקיימים)" : ""}` : "הרץ בדיקה (בלי לשלוח)"}</button>
+    <button class="btn" data-act="url" data-url="${esc(a.url)}">פתח ב-Moodle ↗</button>`;
+  h += `<button class="btn" data-act="closeModal" ${SUB.running ? "disabled" : ""}>סגור</button></div>`;
+  return h;
+}
+async function doSubmit(){
+  if(!SUB || SUB.running) return;
+  if(S.busy){ toast("רענון או הורדה רצים כרגע. אפשר להגיש כשיסתיימו.", {kind: "err"}); return; }
+  const sub = SUB, a = sub.a, cid = sub.cid, mode = S.local.settings.submit_mode;
+  sub.running = true; sub.msg = `<div class="notice n-info">${mode === "live" ? "ממתין לאישור בחלון של Windows ואז מגיש…" : "בודק…"}</div>`;
+  M.locked = true; redrawSubmit();
+  const r = await call("submit_assignment", String(a.id), sub.files, !!sub.accept);
+  sub.running = false; M.locked = false;
+  if(!r || !r.ok){ sub.msg = `<div class="notice ${r && r.cancelled ? "n-info" : "n-bad"}">${esc(r ? r.error : "הפעולה נכשלה")}</div>`; redrawSubmit(); return; }
+  const plan = `<ol>${r.plan.map(p => `<li>${bdi(p)}</li>`).join("")}</ol>` + ((r.warnings || []).length ? `<div>${r.warnings.map(esc).join("<br>")}</div>` : "");
+  if(r.dryrun){ sub.msg = `<div class="notice n-info">בדיקה הסתיימה, שום דבר לא נשלח. הפעולות שהיו מתבצעות:${plan}</div>`; redrawSubmit(); return; }
+  sub.msg = `<div class="notice n-info">ההגשה נשלחה. בודק את מצב ההגשה ב-Moodle…</div>`; M.locked = true; redrawSubmit();
+  const v = await call("refresh_one", String(a.id));
+  M.locked = false;
+  if(v && v.ok && v.assignment){
+    const list = ((S.data.assignments || {})[cid] || {}).assignments || [];
+    const i = list.findIndex(x => String(x.id) === String(a.id)); if(i >= 0) list[i] = v.assignment;
+    sub.a = v.assignment;
+  }
+  sub.files = [];
+  sub.msg = v && v.ok && v.assignment && v.assignment.status === "submitted"
+    ? `<div class="notice n-ok">אושר: Moodle מציג את המטלה כ"הוגש".</div>`
+    : `<div class="notice n-warn">Moodle עדיין לא מציג "הוגש"${v && !v.ok ? " (" + esc(v.error) + ")" : ""}. בדוק בדף המטלה.</div>`;
+  redrawSubmit(); render();
+}
+
+/* ============ WEEKLY TIMETABLE ============ */
+const WDAYS = ["ראשון","שני","שלישי","רביעי","חמישי","שישי"];
+function hm(s){ const [h,m] = String(s || "0:0").split(":").map(Number); return (h || 0) + (m || 0)/60; }
+function formWrap(key, label, inner){
+  const open = !!S.formOpen[key];
+  return open ? `<div class="form" id="form_${key}">${inner}</div>`
+    : `<p><button class="btn primary" data-act="formToggle" data-form="${key}">${esc(label)}</button></p>`;
+}
+function renderWeek(){
+  const T = S.local.timetable || [];
+  let H0 = 8, H1 = 21; T.forEach(c => { H0 = Math.min(H0, Math.floor(hm(c.start))); H1 = Math.max(H1, Math.ceil(hm(c.end))); });
+  H0 = Math.max(0, H0); H1 = Math.min(24, H1);
+  const PX = 46, top0 = 34, today = new Date().getDay(), nowH = new Date().getHours() + new Date().getMinutes()/60;
+  let h = `<div class="toolbar"><span class="meta">המערכת הקבועה נשמרת רק במחשב ואינה מסונכרנת עם יומן Google.</span></div>`;
+  h += `<div class="tt" style="height:${(H1-H0)*PX+top0}px">`;
+  h += `<div class="tt-hours">` + Array.from({length:H1-H0}, (_,i) => `<div style="top:${i*PX+top0}px">${bdi(pad(H0+i) + ":00")}</div>`).join("") + `</div>`;
+  WDAYS.forEach((d, di) => {
+    h += `<div class="tt-day ${di === today ? "today" : ""}"><div class="tt-head">${d}${di === today ? " · היום" : ""}</div>`;
+    for(let i=0;i<H1-H0;i++) h += `<div class="tt-line" style="top:${i*PX+top0}px"></div>`;
+    if(di === today && nowH >= H0 && nowH <= H1) h += `<div class="tt-now" style="top:${(nowH-H0)*PX+top0}px" title="עכשיו"></div>`;
+    T.filter(c => String(c.day) === String(di)).forEach(c => {
+      const top = (hm(c.start)-H0)*PX+top0, ht = Math.max((hm(c.end)-hm(c.start))*PX-3, 22), col = courseColor(entryCid(c));
+      h += `<div class="tt-block" style="top:${top}px;height:${ht}px;border-color:${col};background:color-mix(in srgb, ${col} 12%, var(--surface))" title="${esc(entryCourse(c) + " · " + c.kind + " · " + c.start + "–" + c.end + " · " + c.place)}">
+        <b dir="auto" style="color:${col}">${esc(entryCourse(c))}</b><span class="pill p-mute nodot">${esc(c.kind)}</span>
+        <div class="sub">${bdi(c.start + "–" + c.end)} · ${esc(c.place)}</div>
+        <button class="tt-miss" title="פספסתי את השיעור הזה השבוע: יוצר השלמה" aria-label="פספסתי: ${esc(entryCourse(c))} ${esc(c.start)}" data-act="missClass" data-id="${esc(c.id)}" data-day="${esc(c.day)}">פספסתי</button>
+        <button class="tt-del" aria-label="מחיקת ${esc(entryCourse(c))} ${esc(c.start)}" title="מחיקה" data-act="delClass" data-id="${esc(c.id)}">✕</button></div>`;
+    });
+    h += `</div>`;
+  });
+  h += `</div><div style="margin-top:16px">` + formWrap("tt", "+ שיעור", `
+    <label>יום<select id="tt_day" data-keep>${WDAYS.map((d,i) => `<option value="${i}">${d}</option>`).join("")}</select></label>
+    <label>התחלה<input type="time" id="tt_start" data-keep></label><label>סיום<input type="time" id="tt_end" data-keep></label>
+    <label>קורס<select id="tt_course" data-keep>${courseOptions()}</select></label>
+    <label>סוג<select id="tt_kind" data-keep><option>שיעור</option><option>תרגול</option><option>תגבור</option><option>אחר</option></select></label>
+    <label>מקום<input id="tt_place" data-keep></label>
+    <div class="actions"><button class="btn primary" data-act="addClass">הוסף למערכת</button><button class="btn" data-act="formClose" data-form="tt">סגור</button></div>`) + `</div>`;
+  return h;
+}
+
+/* ============ SEMESTER GANTT ============ */
+const MOED_LETTER = {"מועד א׳":"א","מועד ב׳":"ב","מועד ג׳":"ג","מועד מיוחד":"מ","בוחן אמצע":"ע"};
+function moedLetter(m){ return MOED_LETTER[m] || (String(m || "?").replace(/^מועד\s*/, "")[0] || "?"); }
+function renderGantt(){
+  const A = S.acad || {};
+  if(!A.semester_start) return `<div class="empty">חסר לוח שנה אקדמי.</div>`;
+  const exams = S.local.exams || [];
+  const lastExam = exams.reduce((m,e) => Math.max(m, e.date ? d2ts(e.date) : 0), 0);
+  const t0 = d2ts(A.semester_start) - 86400*0.5;
+  const t1 = Math.max(lastExam, d2ts(A.next_semester_start)) + 86400*4;
+  const raw = ts => (ts - t0) / (t1 - t0) * 100;
+  const pos = ts => Math.min(100, Math.max(0, raw(ts)));
+  const now = nowS(), semEnd = d2ts(A.semester_end);
+  let weeks = "", wk = 1;
+  for(let ts = d2ts(A.semester_start); ts < t1; ts += 7*86400, wk++){
+    const d = new Date(ts*1000), inSem = ts <= semEnd;
+    const show = inSem || wk % 2 === 0;
+    weeks += `<div class="g-week" style="right:${pos(ts)}%;width:${7*86400/(t1-t0)*100}%"><span>${inSem ? "ש׳" + wk : ""}</span><small>${show ? d.getDate() + "." + (d.getMonth()+1) : ""}</small></div>`;
+  }
+  const bar = (a, b, cls, label) => `<div class="g-bar ${cls}" style="right:${pos(a)}%;width:${pos(b)-pos(a)}%" title="${esc(label)}">${esc(label)}</div>`;
+  const dot = (ts, cls, label, txt, act) => {
+    const out = raw(ts) > 100 || raw(ts) < 0;
+    const lab = label + (out ? " · מחוץ לטווח הגאנט (" + fmt(ts, false) + ")" : "");
+    const right = out ? (raw(ts) > 100 ? "calc(100% - 22px)" : "2px") : `calc(${pos(ts)}% - 10px)`;
+    return `<button class="g-dot ${cls} ${out ? "g-out" : ""}" style="right:${right}" title="${esc(lab)}" aria-label="${esc(lab)}" ${act}>${esc(txt || "")}</button>`;
+  };
+  const urlAct = u => `data-act="url" data-url="${esc(u)}"`, tabAct = t => `data-act="go" data-tab="${t}"`;
+  let rows = "";
+  let ac = bar(d2ts(A.semester_start), semEnd, "g-sem", "תקופת לימודים") + bar(d2ts(A.exams_start), d2ts(A.next_semester_start) - 86400, "g-exam", "תקופת בחינות");
+  (A.milestones || []).forEach(m => { ac += m.end ? bar(d2ts(m.date), d2ts(m.end), "g-hol", m.label)
+    : `<span class="g-dot g-ms" tabindex="0" style="right:calc(${pos(d2ts(m.date))}% - 6px)" title="${esc(fmt(d2ts(m.date), false) + ": " + m.label)}" aria-label="${esc(fmt(d2ts(m.date), false) + ": " + m.label)}"></span>`; });
+  (S.local.reserve_periods || []).forEach(p => { ac += bar(d2ts(p.from), d2ts(p.to), "g-rsv", "מילואים " + fmtDate(p.from) + "–" + fmtDate(p.to)); });
+  rows += `<div class="g-row"><div class="g-label">לוח אקדמי</div><div class="g-track">${ac}</div></div>`;
+  let rv = "";
+  (S.local.makeups || []).forEach(m => { const cn = entryCourse(m);
+    if(m.missed_date) rv += dot(d2ts(m.missed_date), "g-late", `פוספס: ${cn} – ${m.title}`, "!", tabAct("mk"));
+    if(m.plan_date) rv += dot(d2ts(m.plan_date), "g-mk", `להשלים: ${cn} – ${m.title}`, "↺", tabAct("mk")); });
+  rows += `<div class="g-row"><div class="g-label">השלמות</div><div class="g-track">${rv}</div></div>`;
+  for(const cid of courseIds()){
+    const name = courseName(cid), c = (S.data.assignments || {})[cid] || {assignments: [], quizzes: []};
+    let tr = "";
+    c.assignments.filter(a => a.due && !a.duplicate_of_submitted && !S.local.hidden[String(a.id)]).forEach(a => {
+      const st = asgState(a);
+      const cls = st.done ? "g-done" : st.future ? "g-future" : (a.due < now) ? "g-late" : "g-open";
+      tr += dot(a.due, cls, `${a.name} · הגשה עד ${fmt(a.due)} · ${st.txt}`, cls === "g-late" ? "!" : cls === "g-done" ? "✓" : "", urlAct(a.url));
+    });
+    c.quizzes.filter(q => q.due).forEach(q => { const st = quizState(q);
+      const cls = st.done ? "g-done" : q.due < now ? "g-late" : "g-open";
+      tr += dot(q.due, cls, `בוחן: ${q.name} · עד ${fmt(q.due, false)} · ${st.txt}`, cls === "g-late" ? "!" : "?", urlAct(q.url)); });
+    exams.filter(e => entryCid(e) === String(cid) && e.date).forEach(e => tr += dot(d2ts(e.date), "g-test", `מבחן ${e.moed} · ${fmt(d2ts(e.date), false)}`, moedLetter(e.moed), tabAct("exams")));
+    rows += `<div class="g-row"><div class="g-label" style="border-inline-start:4px solid ${courseColor(cid)}">${esc(name)}</div><div class="g-track">${tr}</div></div>`;
+  }
+  const today = now >= t0 && now <= t1 ? `<div class="g-today" style="right:${pos(now)}%"><span>היום</span></div>` : "";
+  return `<div class="toolbar"><span class="meta">מקרא:
+    <span class="g-dot g-open lg"></span> פתוחה
+    <span class="g-dot g-done lg">✓</span> הוגשה/הושלמה
+    <span class="g-dot g-late lg">!</span> עבר המועד
+    <span class="g-dot g-future lg"></span> טרם נפתחה
+    <span class="g-dot g-open lg">?</span> בוחן
+    <span class="g-dot g-test lg">א</span> מבחן (א/ב מועד, מ מיוחד, ע בוחן אמצע)
+    · מסגרת מקווקוות = מחוץ לטווח. לחיצה על נקודה פותחת את הפריט.</span></div>
+    <div class="gantt"><div class="g-row g-headrow"><div class="g-label"></div><div class="g-track">${weeks}</div></div>
+    <div class="g-body">${rows}<div class="g-overlay"><div class="g-label"></div><div class="g-track">${today}</div></div></div></div>
+    <p class="meta">מקור הלוח האקדמי: <button class="link" data-act="url" data-url="${esc(A.source)}">לוח שנת הלימודים תשפ"ז, BGU</button>. ${esc(A.source_note || "")}</p>`;
+}
+
+/* ============ COURSE MATERIALS ============ */
+const CATS = ["הרצאות ומצגות","תרגולים","פתרונות","מבחנים קודמים","מסמכי קורס","אחר"];
+async function loadMat(){ S.mat = (await call("materials_status")) || {}; }
+function kb(n){ return n > 1048576 ? (n/1048576).toFixed(1) + "MB" : Math.round((n||0)/1024) + "KB"; }
+function renderMat(){
+  const M_ = S.data.materials;
+  if(!M_) return emptyNoData();
+  const ids = courseIds(); if(!S.matCourse || !ids.includes(S.matCourse)) S.matCourse = ids[0];
+  const cid = S.matCourse, c = M_[cid] || {files: []}, st = S.mat[cid] || {downloaded: [], updated: [], own: [], folder: ""};
+  const updated = st.updated || [];
+  const missing = c.files.filter(f => (S.matCat === "הכל" || f.category === S.matCat) && !st.downloaded.includes(f.id));
+  let h = `<div class="toolbar"><span class="seg" role="group" aria-label="קורס">${ids.map(i => `<button class="btn sm" aria-pressed="${i === cid}" data-act="matCourse" data-cid="${esc(i)}">${esc(courseName(i))}</button>`).join("")}</span></div>
+    <div class="toolbar"><label>קטגוריה <select data-chg="matCat">${["הכל", ...CATS].map(x => `<option ${x === S.matCat ? "selected" : ""}>${x}</option>`).join("")}</select></label>
+    <button class="btn sm" data-act="dlAll" ${missing.length ? "" : "disabled"}>הורד את כל החסרים (${missing.length})</button>
+    <button class="btn sm" data-act="openLocal" data-cid="${esc(cid)}" data-name="">פתח תיקייה</button>
+    <span class="meta">${bdi(st.folder)} · ${st.downloaded.length}/${c.files.length} קבצי Moodle במחשב${updated.length ? ` · ${updated.length} עודכנו ב-Moodle` : ""}</span></div>`;
+  if(!c.files.length) h += `<div class="empty">אין קבצים בדף הקורס (או שהקורס עוד לא נטען – לחץ רענון).</div>`;
+  for(const cat of CATS){
+    if(S.matCat !== "הכל" && S.matCat !== cat) continue;
+    const fs = c.files.filter(f => f.category === cat);
+    if(!fs.length) continue;
+    h += `<section class="course"><h2>${cat}<span class="meta">${fs.length}</span></h2><div class="body">`;
+    for(const f of fs){
+      const have = st.downloaded.includes(f.id), upd = updated.includes(f.id);
+      const tag = upd ? `<span class="pill p-warn" title="הגודל או התאריך ב-Moodle שונים מהעותק במחשב">עודכן ב-Moodle</span>` : have ? `<span class="pill p-ok">במחשב</span>` : `<span class="pill p-mute">לא הורד</span>`;
+      h += `<div class="row"><div class="main"><div class="title">${esc(f.name)}</div><div class="sub">${esc(f.section)} · ${bdi(f.filename)} · ${kb(f.size)} · ${esc(fmt(f.modified,false))}</div></div>
+        ${tag}
+        ${have ? `<button class="btn sm" data-act="openLocal" data-cid="${esc(cid)}" data-name="${esc(f.local_name || f.filename)}">פתח</button>` : ""}
+        ${upd ? `<button class="btn sm" data-act="dl" data-id="${esc(f.id)}" data-replace="1">הורד שוב</button>` : ""}
+        ${!have ? `<button class="btn sm" data-act="dl" data-id="${esc(f.id)}">הורד</button>` : ""}</div>`;
+    }
+    h += `</div></section>`;
+  }
+  h += `<section class="course"><h2>קבצים שלי בתיקיית הקורס<span class="meta">סיכומים, תמלילים, מבחנים קודמים שהוספת</span></h2><div class="body">` +
+    (st.own.length ? st.own.map(n => `<div class="row"><div class="main"><div class="title">${bdi(n)}</div></div><button class="btn sm" data-act="openLocal" data-cid="${esc(cid)}" data-name="${esc(n)}">פתח</button></div>`).join("")
+      : `<div class="empty">אין קבצים נוספים. אפשר לשים בתיקייה סיכומים ומבחנים קודמים, או לבקש מסוכן הלימוד ליצור סיכום. <button class="link" data-act="go" data-tab="agent">לסוכן הלימוד</button></div>`) + `</div></section>`;
+  return h;
+}
+
+/* ============ LEARNING LOG ============ */
+function renderLog(){
+  const L = (S.local.learning_log || []).slice().sort((a,b) => (b.date||"").localeCompare(a.date||""));
+  const today = todayLocal();
+  let h = formWrap("lg", "+ רשומה ביומן", `
+    <label>קורס<select id="lg_course" data-keep>${courseOptions()}</select></label>
+    <label>תאריך<input type="date" id="lg_date" data-keep value="${today}"></label>
+    <label class="wide">מה למדתי<textarea id="lg_learned" rows="3" data-keep></textarea></label>
+    <label class="wide">מה חלש / לא הבנתי<textarea id="lg_weak" rows="3" data-keep></textarea></label>
+    <label class="wide">לחזור על זה לפני המבחן<textarea id="lg_review" rows="3" data-keep></textarea></label>
+    <div class="actions"><button class="btn primary" data-act="addLog">הוסף ליומן</button><button class="btn" data-act="formClose" data-form="lg">סגור</button></div>`);
+  const pending = L.filter(x => x.review && !x.review_done);
+  if(pending.length){
+    h += `<section class="course"><h2>לחזור לפני מבחן<span class="meta">${pending.length} פתוחים</span></h2><div class="body">`;
+    const ids = courseIds(), groups = ids.map(cid => ({cid, name: courseName(cid), items: pending.filter(x => entryCid(x) === String(cid))}));
+    const rest = pending.filter(x => !ids.includes(String(entryCid(x))));
+    if(rest.length) groups.push({cid: "", name: "אחר / קורס שלא ברשימה", items: rest});
+    for(const g of groups){
+      if(!g.items.length) continue;
+      const ex = g.cid ? (S.local.exams || []).filter(e => entryCid(e) === String(g.cid) && e.date >= today).sort((a,b) => a.date.localeCompare(b.date))[0] : null;
+      h += `<div class="group"><h3>${esc(g.name)}${ex ? ` · מבחן ${esc(ex.moed)} ב-${esc(fmt(d2ts(ex.date), false))} ` + relPill(d2ts(ex.date) + 11*3600) : ""}</h3>` +
+        g.items.map(x => `<div class="row"><button class="check" role="checkbox" aria-checked="false" aria-label="חזרתי: ${esc(x.review)}" data-act="togLog" data-id="${esc(x.id)}"></button><div class="main"><div class="title">${esc(x.review)}</div><div class="sub">מתוך ${esc(fmtDate(x.date))}${g.cid ? "" : " · " + esc(x.course)}</div></div></div>`).join("") + `</div>`;
+    }
+    h += `</div></section>`;
+  }
+  h += `<section class="course"><h2>היומן<span class="meta">${L.length}</span></h2><div class="body">` + (L.length ? L.map(x => `<div class="row"><div class="main">
+      <div class="title">${esc(entryCourse(x))} · ${esc(fmtDate(x.date))}</div>
+      ${x.learned ? `<div class="sub"><span class="tag t-mute">למדתי</span>${esc(x.learned)}</div>` : ""}
+      ${x.weak ? `<div class="sub"><span class="tag t-bad">חלש</span>${esc(x.weak)}</div>` : ""}
+      ${x.review ? `<div class="sub"><span class="tag t-mute">לחזור</span>${esc(x.review)} ${x.review_done ? `<span class="pill p-ok">חזרתי</span> <button class="link meta" data-act="togLog" data-id="${esc(x.id)}">בטל</button>` : ""}</div>` : ""}</div>
+      <button class="btn sm ghost" data-act="delLog" data-id="${esc(x.id)}">מחק</button></div>`).join("")
+      : `<div class="empty">היומן ריק. <button class="link" data-act="formToggle" data-form="lg">+ רשומה ראשונה</button></div>`) + `</div></section>`;
+  return h;
+}
+
+/* ============ STUDY AGENT ============ */
+const PROMPTS = [
+  ["סיכום מצגת", "@bgu-study סכם את המצגת \"<שם הקובץ>\" בקורס <קורס> ושמור את הסיכום בתיקיית הקורס."],
+  ["שאלות תרגול", "@bgu-study תן לי 8 שאלות תרגול על <נושא> בקורס <קורס>, בסגנון התרגולים והמבחנים הקודמים, עם פתרונות בנפרד."],
+  ["הסבר נושא", "@bgu-study תסביר לי את <נושא> בקורס <קורס> לפי חומר הקורס בלבד, עם מקורות."],
+  ["תכנית חזרה למבחן", "@bgu-study תכין לי תכנית חזרה למבחן ב<קורס> לפי לוח המבחנים, יומן הלמידה והנושאים החלשים."],
+  ["השלמת שיעור", "@bgu-study פספסתי את השיעור על <נושא> ב<קורס>. מה צריך להשלים ובאיזה סדר?"],
+];
+const AG_ACTIONS = [
+  ["summary", "סיכום קובץ", "מבנה לפי נושאים, הגדרות, נוסחאות ודוגמה פתורה", "file"],
+  ["questions", "שאלות תרגול", "8 שאלות בסגנון התרגולים והמבחנים, עם פתרונות", "topic"],
+  ["explain", "הסבר נושא", "מהבסיס, צעד אחר צעד, עם הפניה לשקף", "topic"],
+  ["makeup", "השלמת שיעור שפספסתי", "מה להשלים, באיזה סדר, ושאלות בדיקה", "topic"],
+  ["review", "תכנית חזרה למבחן", "לפי לוח המבחנים, נושאים חלשים ויומן הלמידה", ""],
+  ["free", "בקשה חופשית", "כל בקשה אחרת על חומר הקורס", ""],
+];
+function agState(){
+  if(!S.ag) S.ag = {action: "summary", cid: S.agentCourse || courseIds()[0] || "", files: [], cat: "הרצאות ומצגות", q: "", topic: "", extra: "", job: null, run: null, history: []};
+  return S.ag;
+}
+async function agLoadFiles(cid){
+  S.agFiles = S.agFiles || {};
+  if(cid && !S.agFiles[cid]) S.agFiles[cid] = (await call("agent_files", cid)) || [];
+}
+const AG_CATS = ["הרצאות ומצגות", "תרגולים", "פתרונות", "מבחנים קודמים", "מסמכי קורס", "קבצים שלי", "אחר"];
+function agPicker(A, files, act, running){
+  if(!files) return `<p class="meta">טוען את חומרי הקורס…</p>`;
+  if(!files.length) return `<p class="meta">אין חומרים לקורס הזה במטמון. לחץ "רענון" כדי לטעון את רשימת הקבצים מ-Moodle.</p>`;
+  const byKey = Object.fromEntries(files.map(f => [f.key, f]));
+  const cats = AG_CATS.filter(c => files.some(f => f.category === c));
+  const q = (A.q || "").trim().toLowerCase();
+  const list = files.filter(f => (A.cat === "הכל" || f.category === A.cat) && (!q || (f.name + " " + f.filename + " " + f.section).toLowerCase().includes(q)));
+  const need = act[3] === "file" ? " (חובה)" : " (לא חובה)";
+  let h = `<div class="ag-picker"><div class="rec-col-head" style="border:0">חומרי הקורס לסוכן${need} · נבחרו ${A.files.length}/6</div>`;
+  if(A.files.length) h += `<div class="toolbar">${A.files.map(k => { const f = byKey[k]; return f ? `<span class="chip">${esc(f.name)} <button class="link" data-act="agUnpick" data-key="${esc(k)}" aria-label="הסר ${esc(f.name)}" ${running ? "disabled" : ""}>✕</button></span>` : ""; }).join(" ")}</div>`;
+  h += `<div class="toolbar"><span class="seg" role="group" aria-label="קטגוריה">${["הכל", ...cats].map(c => `<button class="btn sm" aria-pressed="${A.cat === c}" data-act="agCat" data-cat="${esc(c)}">${esc(c)} (${c === "הכל" ? files.length : files.filter(f => f.category === c).length})</button>`).join("")}</span>
+    <input id="ag_q" data-keep placeholder="חיפוש בשם הקובץ…" value="${esc(A.q || "")}" style="min-width:180px"> <button class="btn sm" data-act="agSearch">חפש</button></div>`;
+  h += `<div class="ag-list">` + (list.length ? list.map(f => { const on = A.files.includes(f.key);
+    return `<label class="row ${f.ok ? "" : "dim"}"><input type="checkbox" data-chg="agPick" data-key="${esc(f.key)}" ${on ? "checked" : ""} ${(!f.ok || running || (!on && A.files.length >= 6)) ? "disabled" : ""}>
+      <div class="main"><div class="title">${esc(f.name)}</div><div class="sub">${esc(f.category)}${f.section ? " · " + esc(f.section) : ""} · ${bdi(f.filename)} · ${f.ok ? (f.local ? "במחשב" : "יורד מ-Moodle בהפעלה") : "סוג קובץ שהסוכן לא קורא"}</div></div></label>`; }).join("")
+    : `<div class="empty">אין קבצים בסינון הזה.</div>`) + `</div></div>`;
+  return h;
+}
+function mdLite(s){  // safe: escape first, then a few markdown marks
+  return esc(s).replace(/^### (.*)$/gm, "<h4>$1</h4>").replace(/^## (.*)$/gm, "<h3>$1</h3>").replace(/^# (.*)$/gm, "<h3>$1</h3>")
+    .replace(/\*\*([^*\n]+)\*\*/g, "<b>$1</b>").replace(/\n/g, "<br>");
+}
+function renderAgent(){
+  const A = agState(), act = AG_ACTIONS.find(x => x[0] === A.action) || AG_ACTIONS[0];
+  const files = (S.agFiles || {})[A.cid];
+  if(A.cid && !files){ agLoadFiles(A.cid).then(() => { if(S.tab === "agent") render(); }); }
+  const running = A.run && A.run.state === "running";
+  let h = `<section class="course"><h2>מה לעשות?</h2><div class="body"><div class="radio ag-actions" role="radiogroup" aria-label="פעולה">` +
+    AG_ACTIONS.map(([k, l, d]) => `<label class="${k === A.action ? "sel" : ""}"><input type="radio" name="agAct" value="${k}" ${k === A.action ? "checked" : ""} data-chg="agAction" ${running ? "disabled" : ""}><div><b>${l}</b><div class="meta">${d}</div></div></label>`).join("") +
+    `</div>
+    <div class="form" style="box-shadow:none;border:0;padding:0;margin-top:8px">
+      <label>קורס<select id="ag_cid" data-chg="agCourse" ${running ? "disabled" : ""}>${courseIds().map(c => `<option value="${esc(c)}" ${String(c) === String(A.cid) ? "selected" : ""}>${esc(courseName(c))}</option>`).join("")}</select></label>
+      <label>נושא${act[3] === "topic" ? " (או קובץ)" : " (לא חובה)"}<input id="ag_topic" data-keep value="${esc(A.topic)}" placeholder="למשל: נרמול, BCNF" ${running ? "disabled" : ""}></label>
+      <label style="grid-column:1/-1">${A.action === "free" ? "הבקשה" : "הוראות נוספות (לא חובה)"}<textarea id="ag_extra" data-keep rows="2" ${running ? "disabled" : ""}>${esc(A.extra)}</textarea></label>
+    </div>
+    ${agPicker(A, files, act, running)}
+    <p style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      ${running ? `<button class="btn danger" data-act="agCancel">עצור</button><span class="meta" aria-live="polite">${esc(A.run.status || "הסוכן עובד…")} · ${A.run.elapsed || 0} שנ׳</span>`
+        : `<button class="btn primary" data-act="agRun">▶ הפעל</button><span class="meta">${(S.agInfo || {}).engine === "api" ? "רץ עם מפתח ה-API (חיוב לפי שימוש)" : "רץ ב-Claude Code (החשבון המחובר)"} · קורא רק את חומרי הקורס, לא כותב ל-Moodle. התוצאה נשמרת בתיקיית הקורס.</span>`}
+    </p></div></section>`;
+  if(A.run && A.run.state === "error") h += `<div class="notice n-bad" role="alert"><b>הסוכן נכשל:</b> ${esc(A.run.error || "")}</div>`;
+  if(A.run && A.run.state === "done"){
+    h += `<section class="course"><h2>${esc(A.run.title || "תוצאה")}<span class="meta">${bdi(A.run.file || "")}</span></h2><div class="body">
+      <p><button class="btn sm" data-act="openLocal" data-cid="${esc(A.run.cid)}" data-name="${esc(A.run.file)}">פתח את הקובץ</button>
+      <button class="btn sm" data-act="copy" data-text="${esc(A.run.result)}">העתק</button></p>
+      <div class="ag-result">${mdLite(A.run.result || "")}</div></div></section>`;
+  }
+  if(A.history.length) h += `<section class="course"><h2>הרצות קודמות (בפתיחה הזו)</h2><div class="body">` +
+    A.history.map(r => `<div class="row"><div class="main"><div class="title">${esc(r.title)}</div><div class="sub">${esc(courseName(r.cid))} · ${bdi(r.file)}</div></div><button class="btn sm" data-act="openLocal" data-cid="${esc(r.cid)}" data-name="${esc(r.file)}">פתח</button></div>`).join("") + `</div></section>`;
+  h += `<section class="course"><details><summary class="hd" style="display:flex"><b>הוראות קבועות ושיטת עבודה</b><span class="meta">לחץ לעריכה</span></summary><div class="body">
+    <textarea id="agentTxt" data-keep rows="14" style="width:100%">${esc(S.local.agent_instructions || "")}</textarea>
+    <p><button class="btn primary" data-act="saveAgent">שמור הוראות</button>
+    <span class="meta">הסוכן קורא את ההוראות בכל הפעלה.</span></p></div></details></section>`;
+  return h;
+}
+async function agPoll(){
+  const A = agState(); if(!A.job) return;
+  const j = await call("agent_job", A.job);
+  if(!j || j.state === "missing"){ A.run = {state: "error", error: "ההרצה לא נמצאה"}; A.job = null; render(); return; }
+  A.run = j;
+  if(j.state === "running"){ if(S.tab === "agent"){ const m = document.querySelector('[aria-live="polite"]'); if(m) m.textContent = `${j.status || "הסוכן עובד…"} · ${j.elapsed} שנ׳`; else render(); } setTimeout(agPoll, 2000); return; }
+  A.job = null;
+  if(j.state === "done"){ A.history.unshift({title: j.title, cid: j.cid, file: j.file}); if(S.agFiles) delete S.agFiles[j.cid]; toast("הסוכן סיים. התוצאה נשמרה בתיקיית הקורס.", {kind: "ok"}); }
+  render();
+}
+
+/* ============ EXAMS ============ */
+function renderExams(){
+  const ex = S.local.exams.slice().sort((a,b) => ((a.date||"") + (a.time||"")).localeCompare((b.date||"") + (b.time||"")));
+  const today = todayLocal();
+  let h = formWrap("ex", "+ הוסף מבחן", `
+    <label>קורס<select id="ex_course" data-keep>${courseOptions()}</select></label>
+    <label>מועד<select id="ex_moed" data-keep><option>מועד א׳</option><option>מועד ב׳</option><option>מועד מיוחד</option><option>בוחן אמצע</option></select></label>
+    <label>תאריך<input type="date" id="ex_date" data-keep></label>
+    <label>שעה<input type="time" id="ex_time" data-keep></label>
+    <label>מקום<input id="ex_place" data-keep></label>
+    <label>הערות<input id="ex_notes" data-keep></label>
+    <div class="actions"><button class="btn primary" data-act="addExam">הוסף מבחן</button><button class="btn" data-act="formClose" data-form="ex">סגור</button></div>`) +
+    `<p class="meta">Moodle לא מחזיר מועדי מבחנים, לכן הלוח מוזן ידנית ונשמר רק במחשב.</p>`;
+  if(!ex.length) return h + `<div class="empty">אין מבחנים בלוח.</div>`;
+  const has = k => ex.some(e => (e[k] || "").trim());
+  const cols = [["time","שעה"],["place","מקום"],["notes","הערות"]].filter(([k]) => has(k));
+  h += `<table><thead><tr><th>תאריך</th><th>ימים</th><th>קורס</th><th>מועד</th><th>פער מהמבחן הקודם</th>${cols.map(c => `<th>${c[1]}</th>`).join("")}<th></th></tr></thead><tbody>`;
+  let prev = null;
+  for(const e of ex){
+    const ts = e.date ? d2ts(e.date) : null;
+    const days = ts ? dayDiff(ts) : null, past = days != null && days < 0;
+    const gap = ts && prev && !past ? Math.round((ts - prev)/86400) : null;
+    if(ts && !past) prev = ts;
+    h += `<tr style="${past ? "opacity:.5" : ""}"><td>${ts ? esc(fmt(ts, false)) : "—"}</td>
+      <td>${days == null ? "" : past ? "עבר" : `<span class="pill ${days <= 7 ? "p-bad" : days <= 21 ? "p-warn" : "p-mute"}">${days === 0 ? "היום" : days === 1 ? "מחר" : "עוד " + daysWord(days)}</span>`}</td>
+      <td><span class="chip" style="color:${courseColor(entryCid(e))}">${esc(entryCourse(e))}</span></td><td>${esc(e.moed)}</td><td>${gap != null ? esc(daysWord(gap)) : ""}</td>
+      ${cols.map(([k]) => `<td>${k === "time" ? bdi(e[k]) : esc(e[k])}</td>`).join("")}
+      <td><button class="btn sm ghost" data-act="delExam" data-id="${esc(e.id)}">מחק</button></td></tr>`;
+  }
+  return h + `</tbody></table>`;
+}
+
+/* ============ MAKE-UPS ============ */
+function renderMk(){
+  const mk = S.local.makeups;
+  let h = formWrap("mk", "+ הוסף השלמה", `
+    <label>קורס<select id="mk_course" data-keep>${courseOptions()}</select></label>
+    <label>סוג<select id="mk_kind" data-keep><option>השלמת שיעור</option><option>השלמת תרגול</option><option>משימה</option></select></label>
+    <label class="wide">מה להשלים<input id="mk_title" data-keep placeholder="למשל: שיעור 6 - דואליות"></label>
+    <label>תאריך שפספסתי<input type="date" id="mk_date" data-keep></label>
+    <label>מתי להשלים<input type="date" id="mk_plan" data-keep></label>
+    <label>הערות<input id="mk_notes" data-keep></label>
+    <div class="actions"><button class="btn primary" data-act="addMk">הוסף</button><button class="btn" data-act="formClose" data-form="mk">סגור</button></div>`);
+  if(!mk.length) return h + `<div class="empty">אין השלמות פתוחות.</div>`;
+  const by = {};
+  mk.forEach(m => { const n = entryCourse(m); (by[n] = by[n] || []).push(m); });
+  for(const [c, arr] of Object.entries(by)){
+    arr.sort((a,b) => (a.missed_date || "").localeCompare(b.missed_date || ""));
+    h += `<section class="course"><h2>${esc(c)}<span class="meta">${arr.length} פתוחות</span></h2><div class="body">`;
+    for(const m of arr){
+      h += `<div class="row"><button class="check" role="checkbox" aria-checked="false" aria-label="סיימתי: ${esc(m.title)}" title="סיימתי (אפשר לבטל מיד אחרי)" data-act="doneMk" data-id="${esc(m.id)}"></button>
+        <div class="main"><div class="title">${m.link ? `<button class="link" data-act="url" data-url="${esc(m.link)}">${esc(m.title)}</button>` : esc(m.title)}${m.rec_id ? ` <span class="pill p-info nodot" title="סימון ההקלטה כנצפתה יסגור את ההשלמה">מקושר להקלטה</span>` : ""}</div>
+        <div class="sub">${esc(m.kind)}${m.missed_date ? " · פוספס: " + esc(fmt(d2ts(m.missed_date), false)) : ""}${m.plan_date ? " · להשלים עד: " + esc(fmt(d2ts(m.plan_date), false)) : ""}${m.notes ? " · " + esc(m.notes) : ""}</div></div>
+        ${m.plan_date ? relPill(d2ts(m.plan_date) + 11*3600) : ""}</div>`;
+    }
+    h += `</div></section>`;
+  }
+  return h;
+}
+
+/* ============ BACK FROM RESERVE DUTY (מילואים) ============ */
+function isoDay(ts){ const d = new Date(ts*1000); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; }
+/* only ranges the academic calendar marks as a break from classes ("break": true); Chanukah etc. are not breaks at BGU */
+function inHoliday(ts){ return (S.acad.milestones || []).some(m => m.end && m.break === true && ts >= d2ts(m.date) - 12*3600 && ts <= d2ts(m.end) + 12*3600); }
+function rsvState(){
+  if(!S.rsv){
+    const last = (S.local.reserve_periods || []).slice().sort((a,b) => b.to.localeCompare(a.to))[0];
+    S.rsv = {from: last ? last.from : isoDay(nowS() - 21*86400), to: last ? last.to : todayLocal(), days: 15, sel: {}, shown: !!last};
+  }
+  return S.rsv;
+}
+/* Everything that happened between from..to, built from data the app already has (no extra Moodle calls). */
+function missedItems(from, to){
+  const a = d2ts(from) - 12*3600, b = d2ts(to) + 12*3600, out = [];
+  for(const cid of courseIds()){
+    // recordings are an optional MEANS to make up a missed class (not a task): index them by day + kind
+    const recByDay = {};
+    const addRec = (ts, kind, title, link, id) => { if(!ts || ts < a || ts > b) return; const k = isoDay(ts) + "|" + kind; (recByDay[k] = recByDay[k] || []).push({title, link, id}); };
+    const rc = (S.data.recordings || {})[cid];
+    if(rc) rc.items.forEach(i => { const k = recKind(i); if(k !== "לא מסווג") addRec(i.lesson_ts || i.uploaded_ts, k === "תרגול" ? "תרגול" : "שיעור", i.name, i.url, i.id); });
+    const md = S.media && S.media.courses && S.media.courses[cid];
+    if(md) md.rows.forEach(r => { if(r.role !== "unclassified") addRec(kts(r), r.role === "ta" ? "תרגול" : "שיעור", r.title, r.entry_link, kId(r)); });
+    // classes in the weekly timetable that fell inside the period (minus holidays)
+    for(let ts = d2ts(from); ts <= d2ts(to); ts += 86400){
+      if(inHoliday(ts)) continue;
+      const day = String(new Date(ts*1000).getDay());
+      (S.local.timetable || []).filter(c => entryCid(c) === String(cid) && String(c.day) === day).forEach(c => {
+        const kind = c.kind === "תרגול" ? "תרגול" : "שיעור";
+        const recs = recByDay[isoDay(ts) + "|" + kind] || [];
+        out.push({key: `t:${c.id}:${isoDay(ts)}`, group: "class", cid, title: `${c.kind} ${DAYS[+day]} ${c.start}${c.place ? " · " + c.place : ""}`, date: isoDay(ts),
+          kind: kind === "תרגול" ? "השלמת תרגול" : "השלמת שיעור", recs, link: recs[0] ? recs[0].link : "", rec_id: recs[0] ? recs[0].id : ""});
+      });
+    }
+    const c = (S.data.assignments || {})[cid];
+    if(c){
+      c.assignments.forEach(x => { if(!x.due || x.due < a || x.locked || x.duplicate_of_submitted || S.local.hidden[String(x.id)]) return;
+        const st = asgState(x); if(st.done) return;
+        if(x.due > b && !(x.opens && x.opens <= b)) return;            // only what was due (or open) during the period
+        out.push({key: "a:" + x.id, group: st.closed ? "closed" : "asg", cid, title: x.name, date: isoDay(x.due), link: x.url, kind: "משימה", due: x.due, st}); });
+      c.quizzes.forEach(q => { if(!q.due || q.due < a || q.due > b + 14*86400) return; const st = quizState(q); if(st.done) return;
+        out.push({key: "q:" + q.cmid, group: q.due < nowS() ? "closed" : "asg", cid, title: "בוחן: " + q.name, date: isoDay(q.due), link: q.url, kind: "משימה", due: q.due, st}); });
+    }
+  }
+  return out.sort((x, y) => x.date.localeCompare(y.date));
+}
+/* spread plan dates over the next N study days (Sun-Thu, no holidays), oldest first */
+function studyDays(to, n){
+  const days = [];
+  for(let ts = d2ts(to) + 86400; days.length < n && ts < d2ts(to) + (n * 2 + 30) * 86400; ts += 86400){
+    const g = new Date(ts*1000).getDay(); if(g === 5 || g === 6 || inHoliday(ts)) continue; days.push(isoDay(ts));
+  }
+  return days;
+}
+function spreadPlan(items, to, n){
+  const days = studyDays(to, n);
+  return items.map((it, i) => ({...it, plan: it.group === "asg" && it.due ? isoDay(Math.min(it.due, d2ts(days[Math.floor(i * days.length / items.length)] || to))) : days[Math.floor(i * days.length / Math.max(1, items.length))] || to}));
+}
+function extensionDraft(it, from, to){
+  const staff = ((S.data.staff || {})[it.cid] || [])[0] || "";
+  return `שלום ${staff || "[שם המרצה]"},\n\nשירתתי במילואים בין ${fmtDate(from)} ל-${fmtDate(to)}, ולכן לא הספקתי להגיש את "${it.title}" בקורס ${courseName(it.cid)} (מועד ההגשה: ${fmt(it.due)}).\nאשמח לקבל הארכה להגשה לפי מתווה המילואים של האוניברסיטה. אישור על השירות מצורף.\n\nתודה,\n[שם]`;
+}
+function renderRsv(){
+  const R = rsvState();
+  let h = `<section class="course"><h2>חזרתי ממילואים: מה פספסתי?</h2><div class="body">
+    <div class="toolbar"><label>מ-<input type="date" id="rsv_from" value="${esc(R.from)}"></label>
+    <label>עד<input type="date" id="rsv_to" value="${esc(R.to)}"></label>
+    <label>לפזר השלמות על <span style="display:inline-flex;gap:6px;align-items:center"><input type="number" id="rsv_days" min="1" max="120" step="1" value="${esc(R.days)}" style="width:80px" aria-label="מספר ימי לימוד"> ימי לימוד</span></label>
+    <span class="seg" role="group" aria-label="קיצורים">${[[3,"3 ימים"],[5,"שבוע"],[10,"שבועיים"],[15,"3 שבועות"],[20,"חודש"]].map(([n,l]) => `<button class="btn sm" aria-pressed="${n === +R.days}" data-act="rsvDays" data-n="${n}">${l}</button>`).join("")}</span>
+    <button class="btn primary" data-act="rsvShow">הצג מה פספסתי</button>
+    <button class="btn" data-act="rsvSave" title="שומר את התקופה (מוצגת גם בגאנט)">שמור תקופה</button></div>`;
+  const P = S.local.reserve_periods || [];
+  if(P.length) h += `<p class="meta">תקופות שמורות: ${P.map(p => `<span class="chip">${esc(fmtDate(p.from))}–${esc(fmtDate(p.to))} <button class="link" data-act="rsvPick" data-from="${esc(p.from)}" data-to="${esc(p.to)}">הצג</button> <button class="link" data-act="rsvDel" data-id="${esc(p.id)}" aria-label="מחק תקופה">✕</button></span>`).join(" ")}</p>`;
+  h += `<p class="meta">הרשימה נבנית מהמערכת השבועית, המטלות והבחנים שכבר באפליקציה. הקלטות הן אופציה להשלמה: כשיש הקלטה מאותו יום היא מצורפת לשיעור כקישור. כדאי לרענן מ-Moodle לפני.</p></div></section>`;
+  if(!R.shown) return h;
+  if(R.from > R.to) return h + `<div class="notice n-bad">תאריך הסיום לפני תאריך ההתחלה.</div>`;
+  const all = missedItems(R.from, R.to);
+  const on = it => it.key in R.sel ? R.sel[it.key] : !it.defOff && it.group !== "closed";
+  const groups = [["class", "שיעורים ותרגולים שפספסתי"], ["asg", "מטלות ובחנים שעדיין פתוחים"], ["closed", "נסגרו בזמן המילואים (בקשת הארכה)"]];
+  for(const [g, label] of groups){
+    const arr = all.filter(x => x.group === g);
+    h += `<section class="course"><h2>${label}<span class="meta">${arr.length}</span></h2><div class="body">`;
+    if(!arr.length){ h += `<div class="empty">אין.</div></div></section>`; continue; }
+    for(const it of arr){
+      h += `<div class="row">${g === "closed" ? "" : `<input type="checkbox" data-chg="rsvSel" data-key="${esc(it.key)}" ${on(it) ? "checked" : ""} aria-label="ליצור השלמה: ${esc(it.title)}">`}
+        <div class="main"><div class="title">${it.link ? `<button class="link" data-act="url" data-url="${esc(it.link)}">${esc(it.title)}</button>` : esc(it.title)}</div>
+        <div class="sub"><span class="chip" style="color:${courseColor(it.cid)}">${esc(courseName(it.cid))}</span>${esc(fmtDate(it.date))}${it.st ? " · " + esc(it.st.txt) : ""}${it.recs ? (it.recs.length ? ` · ${it.recs.map(r => `<button class="link" data-act="url" data-url="${esc(r.link)}" title="${esc(r.title)}">▶ הקלטה (לא חובה)</button>`).join(" ")}` : " · אין הקלטה מאותו יום") : ""}</div></div>
+        ${g === "closed" && it.due ? `<button class="btn sm" data-act="rsvDraft" data-key="${esc(it.key)}">טיוטת בקשת הארכה</button>` : ""}</div>`;
+    }
+    h += `</div></section>`;
+  }
+  const chosen = spreadPlan(all.filter(x => x.group !== "closed" && on(x)), R.to, +R.days || 15).sort((x, y) => x.plan.localeCompare(y.plan));
+  const sd = studyDays(R.to, +R.days || 15);
+  h += `<section class="course"><h2>תצוגה מקדימה: ${chosen.length} השלמות<span class="meta">על ${sd.length} ימי לימוד (א׳–ה׳, בלי חגים)${sd.length ? ` · ${esc(fmtDate(sd[0]))}–${esc(fmtDate(sd[sd.length-1]))}` : ""}</span></h2><div class="body">` +
+    (chosen.length ? chosen.map(x => `<div class="row"><div class="main"><div class="title">${esc(x.title)}</div><div class="sub">${esc(courseName(x.cid))} · פוספס ${esc(fmtDate(x.date))}</div></div><span class="pill p-mute nodot">להשלים עד ${esc(fmtDate(x.plan))}</span></div>`).join("") +
+      `<p><button class="btn primary" data-act="rsvCreate">צור ${chosen.length} השלמות</button> <span class="meta">אפשר לבטל מיד אחרי.</span></p>`
+      : `<div class="empty">לא נבחר כלום.</div>`) + `</div></section>`;
+  S.rsvChosen = chosen; S.rsvAll = all;
+  return h;
+}
+
+/* ============ SETTINGS ============ */
+function renderSet(){
+  const m = S.local.settings.submit_mode;
+  const opt = (v, t, d, cls = "") => `<label class="${cls} ${m === v ? "sel" : ""}"><input type="radio" name="sm" value="${v}" ${m === v ? "checked" : ""} data-chg="mode"><div><b>${t}</b><div class="meta">${d}</div></div></label>`;
+  const A = S.auth || {};
+  let acct = `<section class="course"><h2>חשבון Moodle</h2><div class="body">` + (A.signed_in
+    ? `<p>מחובר/ת כ-<b>${esc(A.name || A.username || "")}</b>. <button class="btn sm" data-act="reSignIn">התחברות מחדש</button> <button class="btn sm ghost" data-act="signOut">ניתוק</button></p>`
+    : `<p class="meta">לא מחובר/ת.</p>`) + `</div></section>`;
+  if(S.showSignIn || !A.signed_in) acct += signInForm("התחברות ל-Moodle", "שם המשתמש והסיסמה של BGU.");
+  let courses = acct + `<section class="course"><h2>קורסים מוצגים</h2><div class="body">
+    <p class="meta">כרגע: ${courseIds().map(c => esc(courseName(c))).join(" · ")}. השם הקצר הוא גם שם התיקייה ב-C:\\Uni.</p>`;
+  if(S.enrolled){
+    courses += `<div class="notice n-warn">שינוי שם של קורס קיים משנה גם את תיקיית הקבצים שלו (C:\\Uni\\&lt;שם&gt;). רשומות קיימות (מבחנים, יומן, מערכת) מקושרות לקורס לפי המזהה ונשמרות.</div>`;
+    courses += S.enrolled.map(c => `<div class="row"><input type="checkbox" id="cc_${esc(c.id)}" data-keep-check ${c.chosen ? "checked" : ""} aria-label="להציג את ${esc(c.fullname)}">
+      <div class="main"><div class="title">${esc(c.fullname)}</div><div class="sub">מזהה ${esc(c.id)} · ${bdi(c.shortname)}</div></div>
+      <label class="meta">שם קצר <input id="cn_${esc(c.id)}" data-keep value="${esc(c.name || "")}" maxlength="60"></label></div>`).join("");
+    courses += `<p><button class="btn primary" data-act="saveCourses">שמור בחירה</button> <button class="btn" data-act="cancelCourses">ביטול</button></p>`;
+  } else courses += `<p><button class="btn" data-act="loadEnrolled">טען את הקורסים שלי מ-Moodle…</button> <span class="meta">קריאה בלבד. נדרש לפני סמסטר חדש.</span></p>`;
+  courses += `</div></section>`;
+  const E = S.agInfo || {};
+  const eng = (v, t2, d, dis) => `<label class="${E.engine === v ? "sel" : ""}"><input type="radio" name="ageng" value="${v}" ${E.engine === v ? "checked" : ""} ${dis ? "disabled" : ""} data-chg="agEngine"><div><b>${t2}</b><div class="meta">${d}</div></div></label>`;
+  courses += `<section class="course"><h2>סוכן הלימוד</h2><div class="body"><div class="radio" role="radiogroup" aria-label="איך הסוכן רץ">
+    ${eng("api", "מפתח API של Anthropic", `המודל ${esc(E.model || "")}. החיוב לפי שימוש, על חשבון בעל המפתח. ${E.has_key ? "✓ מפתח שמור" : "לא הוגדר מפתח"}.`, false)}
+    ${eng("cli", "Claude Code במחשב (חשבון מחובר)", E.has_cli ? "משתמש בחשבון Claude שמחובר ב-Claude Code במחשב הזה." : "Claude Code לא מותקן במחשב הזה.", !E.has_cli)}
+  </div><p><button class="btn ${E.has_key ? "" : "primary"}" data-act="setApiKey">${E.has_key ? "החלף מפתח API…" : "הגדר מפתח API…"}</button>
+    ${E.has_key ? `<button class="btn ghost" data-act="delApiKey">מחק מפתח</button>` : ""}
+    <span class="meta">המפתח נשמר רק ב-Windows Credential Manager ולא עובר דרך המסך.</span></p></div></section>`;
+  const subSec = !(S.local.features && S.local.features.submit === false);
+  return courses + (subSec ? `<section class="course"><h2>הגשה מתוך האפליקציה</h2><div class="body"><div class="radio" role="radiogroup" aria-label="מצב הגשה">
+    ${opt("off", "כבוי (ברירת מחדל)", "כפתור ההגשה רק מציג את פרטי המטלה ומפנה ל-Moodle.")}
+    ${opt("dryrun", "מצב בדיקה", "בודק את הקבצים מול מגבלות המטלה ומציג את הפעולות שהיו נשלחות, בלי לשלוח כלום.")}
+    ${opt("live", "⚠ הגשה אמיתית", "מעלה את הקבצים ומגיש ב-Moodle. ההפעלה וכל הגשה דורשות אישור בחלון של Windows. אין הגשה אוטומטית. נכבה אוטומטית כשסוגרים את האפליקציה.", "danger")}
+  </div><p class="meta">רק האפליקציה, ורק אחרי לחיצה ואישור שלך, יכולה להגיש. שרת ה-MCP ש-Claude משתמש בו נשאר לקריאה בלבד.</p></div></section>` : `<section class="course"><h2>הגשת מטלות</h2><div class="body"><p class="meta">האפליקציה רק קוראת מ-Moodle. מגישים ב-Moodle: הכפתור "פתח ב-Moodle" בכל מטלה.</p></div></section>`) + `
+  <section class="course"><h2>נתונים</h2><div class="body"><p class="meta">הנתונים המקומיים (מבחנים, השלמות, סימונים) נשמרים ב-%USERPROFILE%\\.bgumanager\\data.json. לפני שמירה נשמר גיבוי עם חותמת זמן בתיקייה backups (7 האחרונים, לכל היותר אחד בכל 2 דקות). הטוקן של Moodle נשמר רק ב-Windows Credential Manager ולא מגיע לממשק.</p></div></section>`;
+}
+
+/* ============ shell: render, banners, refresh ============ */
+function emptyNoData(){ return S.busy ? `<div aria-busy="true">${'<div class="skel"></div>'.repeat(8)}</div>` : `<div class="empty">אין נתונים עדיין.<p><button class="btn primary" data-act="refresh">רענון מ-Moodle</button></p></div>`; }
+function renderBanners(){
+  let h = "";
+  if(S.local && S.local._error) h += S.local._transient
+    ? `<div class="notice n-warn" role="alert">${esc(S.local._error)} <button class="btn sm" data-act="retryStart">טען מחדש</button></div>`
+    : `<div class="notice n-bad" role="alert"><b>שמירה חסומה:</b> ${esc(S.local._error)}</div>`;
+  if(S.acad && S.acad._outside) h += `<div class="notice n-warn"><b>לוח השנה האקדמי לא מעודכן לסמסטר הזה</b> (מוצג ${esc(S.acad.name || "הסמסטר האחרון")}). הוסף את הסמסטר החדש ל-app/academic_calendar.json מתוך לוח השנה של BGU, ובחר את הקורסים החדשים ב<button class="link" data-act="go" data-tab="set">הגדרות</button>.</div>`;
+  const age = S.data.fetched ? nowS() - S.data.fetched : null;
+  const stale = age != null ? ` מוצג מידע שמור מ-${esc(fmt(S.data.fetched))}${age > 86400 ? ` (לפני ${daysWord(Math.floor(age/86400))})` : ""}.` : "";
+  if(S.refreshErr){
+    // one banner, classified: auth / offline / other (never three contradicting ones)
+    if(S.refreshCode === "auth") h += `<div class="notice n-bad" role="alert"><b>הטוקן של Moodle פג.</b>${stale}
+      <div style="margin-top:6px">כדי לחדש: התחבר/י שוב עם שם המשתמש והסיסמה של BGU. אין צורך לסגור את האפליקציה.</div>
+      <div class="toolbar" style="margin-top:6px"><input id="si_user" placeholder="שם משתמש" dir="ltr" autocomplete="username"> <input id="si_pass" type="password" placeholder="סיסמה" dir="ltr" autocomplete="current-password"> <button class="btn sm primary" data-act="signIn">התחברות</button></div>
+      <details><summary class="meta">או מהטרמינל</summary><div class="cmd"><code dir="ltr">${esc(S.renewCmd || "")}</code> <button class="btn sm" data-act="copyCmd">העתק פקודה</button></div></details></div>`;
+    else if(S.refreshCode === "network") h += `<div class="notice n-info" role="status"><b>אין חיבור ל-Moodle</b> (אינטרנט או VPN).${stale} <button class="btn sm" data-act="refresh">נסה שוב</button></div>`;
+    else h += `<div class="notice n-bad" role="alert"><b>הרענון מ-Moodle נכשל:</b> ${esc(S.refreshErr)}${stale} <button class="btn sm" data-act="refresh">נסה שוב</button></div>`;
+  } else if(age != null && !S.busy && age > 3*3600) h += `<div class="notice n-warn">${stale.trim()} <button class="btn sm" data-act="refresh">רענון</button></div>`;
+  const w = S.data.warnings || [];
+  if(w.length && !S.dismissed && !S.refreshErr) h += `<div class="notice n-warn"><details><summary>הרענון הושלם עם ${w.length} אזהרות (שאר המידע עודכן)</summary><ul>${w.map(x => `<li>${esc(x)}</li>`).join("")}</ul></details><button class="btn sm ghost" data-act="dismissWarn">הסתר</button></div>`;
+  $("#banners").innerHTML = h;
+}
+const TAB_LABEL = {};
+function updateBadges(){
+  if(!S.local) return;
+  let late = 0, soon = 0;
+  try{ const now = nowS(); openItems().forEach(i => { if(i.due < now) late++; else if(i.due - now <= 3*86400) soon++; }); }catch(e){}
+  const set = (tab, n, bad) => { const b = document.querySelector(`[data-badge="${tab}"]`); if(!b) return; b.hidden = !n; b.textContent = n; b.classList.toggle("bad", !!bad); };
+  set("asg", late || soon, late > 0);
+  set("mk", (S.local.makeups || []).length, false);
+  set("home", (S.data.changes || []).length, false);
+  if(!Object.keys(TAB_LABEL).length) document.querySelectorAll("#side button[data-tab]").forEach(x => TAB_LABEL[x.dataset.tab] = x.title);
+  document.title = "BGU Manager · " + (TAB_LABEL[S.tab] || "") + (late ? ` (${late} באיחור)` : "");
+}
+function updateHeader(){
+  const b = $("#refreshBtn"); b.disabled = S.busy; b.textContent = S.busy ? "מרענן…" : "↻ רענון";
+  $("#liveBadge").hidden = !(S.local && S.local.settings && S.local.settings.submit_mode === "live");
+  updateBadges();
+  $("#progress").hidden = !S.busy;
+  $("#fetched").textContent = S.busy ? ("מרענן מ-Moodle: " + (S.statusTxt || "…")) : (S.data.fetched ? "עודכן " + (dayDiff(S.data.fetched) === 0 ? "היום " : `${pad(new Date(S.data.fetched*1000).getDate())}.${pad(new Date(S.data.fetched*1000).getMonth()+1)} `) + `${pad(new Date(S.data.fetched*1000).getHours())}:${pad(new Date(S.data.fetched*1000).getMinutes())}` : "");
+  if(!S.busy && S.data.partial) $("#fetched").textContent += " · חלקי";
+  $("#fetched").style.color = !S.busy && S.data.fetched && (S.data.partial || nowS() - S.data.fetched > 3*3600) ? "var(--warning)" : "";
+  $("#fetched").title = S.data.fetched ? "המידע הישן ביותר שמוצג עודכן מ-Moodle ב-" + fmt(S.data.fetched) + (S.data.partial ? ". חלק מהקורסים לא עודכנו ברענון האחרון (פרטים באזהרות)." : "") : "";
+  document.querySelectorAll("#side button[data-tab]").forEach(x => { if(x.dataset.tab === S.tab) x.setAttribute("aria-current", "page"); else x.removeAttribute("aria-current"); });
+}
+const RENDER = {home: renderHome, rec: renderRec, asg: renderAsg, mat: renderMat, week: renderWeek, gantt: renderGantt, exams: renderExams, mk: renderMk, rsv: renderRsv, log: renderLog, agent: renderAgent, set: renderSet};
+function render(){
+  if(!S.local) return;
+  const main = $("#main");
+  // keep typed values (forms) across re-render and tab switches
+  main.querySelectorAll("[data-keep]").forEach(el => { if(el.id) S.drafts[el.id] = el.value; });
+  main.querySelectorAll("[data-keep-check]").forEach(el => { if(el.id) S.drafts[el.id] = el.checked; });
+  S.skipKeep.forEach(id => delete S.drafts[id]); S.skipKeep.clear();
+  const ae = document.activeElement, focusId = ae && main.contains(ae) && ae.id ? ae.id : null;
+  const fk = !focusId && ae && main.contains(ae) && ae.dataset && (ae.dataset.act || ae.dataset.chg)
+    ? ["act","chg","id","cid","tab","v","name"].filter(k => ae.dataset[k] != null).map(k => `[data-${k}="${CSS.escape(ae.dataset[k])}"]`).join("") : null;
+  let sel = null; try{ if(focusId && ae.selectionStart != null) sel = [ae.selectionStart, ae.selectionEnd]; }catch(e){}
+  const scroll = window.scrollY;
+  let html;
+  try{ html = (RENDER[S.tab] || renderHome)(); }
+  catch(e){ html = `<div class="notice n-bad">שגיאה בהצגת הלשונית: ${esc(e && e.message)}</div>`; console.error(e); }
+  main.innerHTML = html;
+  main.querySelectorAll("[data-keep]").forEach(el => { if(el.id && el.id in S.drafts) el.value = S.drafts[el.id]; });
+  main.querySelectorAll("[data-keep-check]").forEach(el => { if(el.id && el.id in S.drafts) el.checked = !!S.drafts[el.id]; });
+  if(focusId){ const f = document.getElementById(focusId); if(f){ f.focus({preventScroll: true}); try{ if(sel) f.setSelectionRange(sel[0], sel[1]); }catch(e){} } }
+  else if(fk){ const f = main.querySelector(fk); if(f) f.focus({preventScroll: true}); }
+  window.scrollTo(0, scroll);
+  renderBanners(); updateHeader();
+}
+function clearDrafts(prefix){ Object.keys(S.drafts).forEach(k => { if(k.startsWith(prefix)) delete S.drafts[k]; }); document.querySelectorAll(`#main [data-keep]`).forEach(el => { if(el.id && el.id.startsWith(prefix)) S.skipKeep.add(el.id); }); }
+async function refresh(fast){
+  if(S.busy){ toast("הרענון כבר רץ…"); return; }
+  S.busy = true; S.refreshErr = ""; S.refreshCode = ""; S.statusTxt = ""; updateHeader();
+  const t = setInterval(async () => { try{ S.statusTxt = await api().status() || ""; updateHeader(); }catch(e){} }, 700);
+  let r;
+  try{ r = await api().refresh(fast === true); }catch(e){ r = {ok: false, error: String(e && e.message || e)}; }
+  clearInterval(t); S.busy = false; S.statusTxt = "";
+  if(r && r.ok){ S.data = r.data; S.dismissed = false; await loadMat(); toast("עודכן מ-Moodle", {kind: "ok"}); }
+  else if(r && r.busy){ toast("רענון כבר רץ ברקע"); }
+  else { S.refreshErr = (r && r.error) || "שגיאה לא ידועה"; S.refreshCode = (r && r.error_code) || ""; S.renewCmd = (r && r.renew_cmd) || S.renewCmd; }
+  render();
+}
+
+/* ============ actions (one delegated listener; no inline handlers) ============ */
+const v = id => { const el = document.getElementById(id); return el ? String(el.value).trim() : ""; };
+const ACT = {
+  go: el => { S.tab = el.dataset.tab; render(); $("#main").focus({preventScroll: true}); window.scrollTo(0, 0); },
+  url: async el => { const ok = await call("open_url", el.dataset.url); if(ok === false) toast("הקישור לא נפתח: הוא לא מוכר מנתוני Moodle (נסה רענון).", {kind: "err"}); },
+  refresh: () => refresh(),
+  retryStart: () => start(true),
+  closeModal: () => closeModal(),
+  cfOk: () => { if(M.cf){ const f = M.cf; M.cf = null; f(); } },
+  toastAction: el => { const t = TOASTS[+el.dataset.i]; if(t){ t.el.remove(); t.fn(); TOASTS[+el.dataset.i] = null; } },
+  seenAll: async () => { const r = await call("clear_changes", null); if(r !== null){ S.data.changes = r || []; render(); } },
+  seenOne: async el => { const r = await call("clear_changes", [el.dataset.key]); if(r !== null){ S.data.changes = r || []; render(); } },
+  dismissWarn: () => { S.dismissed = true; renderBanners(); },
+  signIn: async () => {
+    const u = v("si_user"), pw = (document.getElementById("si_pass") || {}).value || "";
+    if(!u || !pw){ toast("חסר שם משתמש או סיסמה", {kind: "err"}); return; }
+    S.signingIn = true; const b = document.querySelector('[data-act="signIn"]'); if(b){ b.disabled = true; b.textContent = "מתחבר/ת…"; }
+    const r = await call("sign_in", u, pw);
+    S.signingIn = false; const pf = document.getElementById("si_pass"); if(pf) pf.value = "";
+    if(!r || !r.ok){ toast((r && r.error) || "ההתחברות נכשלה", {kind: "err", ms: 7000}); if(b){ b.disabled = false; b.textContent = "התחברות"; } return; }
+    if(r.local) setLocal(r.local);
+    S.auth = {signed_in: true, name: r.name}; S.showSignIn = false; S.refreshErr = ""; S.refreshCode = "";
+    toast(`מחובר/ת כ-${r.name}`, {kind: "ok"}); render(); refresh();
+  },
+  reSignIn: () => { S.showSignIn = true; render(); const f = document.getElementById("si_user"); if(f) f.focus(); },
+  signOut: async () => { if(!(await askConfirm("להתנתק מ-Moodle במחשב הזה? (הנתונים המקומיים נשארים)", "ניתוק", true))) return; await call("sign_out"); S.auth = {signed_in: false}; render(); },
+  cookieModal: () => openModal(`<h3 id="modalTitle">עוגיית Moodle להקלטות "קורס מדיה"</h3>
+    <ol class="meta"><li>היכנס/י ל-Moodle בדפדפן (Chrome או Edge).</li><li>F12 ← Application ← Cookies ← moodle.bgu.ac.il.</li><li>העתק/י את הערך של <b dir="ltr">MoodleSession</b> והדבק/י כאן.</li></ol>
+    <input id="ck_val" type="password" dir="ltr" style="width:100%" placeholder="MoodleSession">
+    <p class="meta">נשמר רק ב-Windows Credential Manager, משמש רק לקריאת רשימת ההקלטות, ונמחק אוטומטית אחרי 14 יום.</p>
+    <div class="actions"><button class="btn primary" data-act="cookieSave">שמור</button><button class="btn" data-act="closeModal">ביטול</button></div>`),
+  cookieSave: async () => { const r = await call("set_moodle_cookie", (document.getElementById("ck_val") || {}).value || ""); if(r && r.ok){ closeModal(); toast("נשמר. אפשר לטעון הקלטות.", {kind: "ok"}); } else toast((r && r.error) || "לא נשמר", {kind: "err"}); },
+  copyCmd: async () => {
+    try{ await navigator.clipboard.writeText(S.renewCmd || ""); toast("הפקודה הועתקה", {kind: "ok"}); }
+    catch(e){ const c = document.querySelector("#banners .cmd code"); if(c){ const r = document.createRange(); r.selectNodeContents(c); const s = getSelection(); s.removeAllRanges(); s.addRange(r); } toast("סמן והעתק עם Ctrl+C"); }
+  },
+  formToggle: el => { S.formOpen[el.dataset.form] = true; render(); const f = document.querySelector(`#form_${el.dataset.form} input, #form_${el.dataset.form} select`); if(f) f.focus(); },
+  formClose: el => { S.formOpen[el.dataset.form] = false; clearDrafts(el.dataset.form + "_"); render(); },
+  // recordings
+  watch: async el => {
+    const r = await call("set_rec_watched", el.dataset.id, el.getAttribute("aria-checked") !== "true");
+    if(!r) return; if(r._error){ toast(r._error, {kind: "err"}); return; }
+    const closed = r._closed || []; setLocal(r); render();
+    if(closed.length) toast(`גם ההשלמה "${closed[0].title}" סומנה כהושלמה`, {action: {label: "ביטול", fn: async () => { for(const m of closed) await mut("restore_makeup", m); render(); }}});
+  },
+  recToggle: el => { const c = el.dataset.cid; S.recOpen[c] = S.recOpen[c] === false; lsSet("recOpen", S.recOpen); render(); },
+  recAll: el => { courseIds().forEach(c => S.recOpen[c] = el.dataset.v === "1"); lsSet("recOpen", S.recOpen); render(); },
+  recEdit: el => { S.recEdit[el.dataset.cid] = !S.recEdit[el.dataset.cid]; render(); },
+  mediaRefresh: () => refreshMedia(),
+  ownerRole: async el => { if(await mut("set_staff_role", el.dataset.cid, el.dataset.name, el.dataset.role)){ S.media = await call("get_media"); render(); toast(`${el.dataset.name}: ${el.dataset.role}`, {kind: "ok"}); } },
+  addStaff: el => staffModal(el.dataset.cid),
+  staffSave: async el => { const n = v("st_name"), r = v("st_role"); if(!n){ toast("חסר שם", {kind: "err"}); return; } if(await mut("add_staff", el.dataset.cid, n, r)){ closeModal(); render(); } },
+  // assignments
+  manual: async el => { if(await mut("set_manual_done", el.dataset.id, el.getAttribute("aria-checked") !== "true")) render(); },
+  hide: async el => { if(await mut("set_hidden", el.dataset.id, el.dataset.v === "1")){ render(); if(el.dataset.v === "1") toast("הוסתר", {action: {label: "ביטול", fn: async () => { if(await mut("set_hidden", el.dataset.id, false)) render(); }}}); } },
+  asgSort: el => { S.asgSort = el.dataset.v; lsSet("asgSort", S.asgSort); render(); },
+  showDup: el => { S.showDup[el.dataset.cid] = !S.showDup[el.dataset.cid]; render(); },
+  submit: el => openSubmit(el.dataset.id, el.dataset.cid),
+  pick: async () => { if(!SUB) return; const f = await call("pick_files");
+    if(SUB && f && f.length){ SUB.files = f; SUB.msg = ""; SUB.check = await call("check_files", String(SUB.a.id), f); redrawSubmit(); } },
+  unpick: el => { if(!SUB) return; SUB.files = SUB.files.filter(x => x !== el.dataset.path);
+    if(SUB.check && SUB.check.files){ SUB.check.files = SUB.check.files.filter(x => x.path !== el.dataset.path); SUB.check.too_many = !!(SUB.check.maxfiles && SUB.check.files.length > SUB.check.maxfiles); } redrawSubmit(); },
+  doSubmit: () => doSubmit(),
+  // materials
+  matCourse: el => { S.matCourse = el.dataset.cid; render(); },
+  dl: async el => { el.disabled = true; el.textContent = "מוריד…"; const r = await call("download_material", el.dataset.id, el.dataset.replace === "1"); if(r && !r.ok) toast(r.error, {kind: "err", ms: 7000}); else if(r) toast("הורד", {kind: "ok"}); await loadMat(); render(); },
+  dlAll: async () => {
+    const c = S.data.materials[S.matCourse], st = S.mat[S.matCourse] || {downloaded: []};
+    const todo = c.files.filter(f => (S.matCat === "הכל" || f.category === S.matCat) && !st.downloaded.includes(f.id));
+    if(S.busy){ toast("רענון כבר רץ. אפשר להוריד כשיסתיים."); return; }
+    if(!todo.length || !(await askConfirm(`להוריד ${todo.length} קבצים ל-${st.folder}?`, "הורד"))) return;
+    if(S.busy){ toast("רענון כבר רץ. אפשר להוריד כשיסתיים."); return; }
+    S.busy = true; let ok = 0;
+    for(let i = 0; i < todo.length; i++){ S.statusTxt = `מוריד ${i+1}/${todo.length}`; updateHeader(); const r = await call("download_material", todo[i].id, false); if(!r || !r.ok){ toast("שגיאה: " + (r ? r.error : ""), {kind: "err", ms: 7000}); break; } ok++; }
+    S.busy = false; S.statusTxt = ""; toast(`הורדו ${ok} קבצים`, {kind: "ok"}); await loadMat(); render();
+  },
+  openLocal: async el => { const r = await call("open_local", el.dataset.cid, el.dataset.name || ""); if(r && !r.ok) toast(r.error, {kind: "err"}); else if(r && r.folder) toast("סוג הקובץ לא נפתח ישירות; נפתחה תיקיית הקורס."); },
+  // timetable / exams / make-ups / log
+  addClass: async () => {
+    if(!v("tt_start") || !v("tt_end")){ toast("חסרה שעת התחלה או סיום", {kind: "err"}); return; }
+    if(v("tt_end") <= v("tt_start")){ toast("שעת הסיום חייבת להיות אחרי ההתחלה", {kind: "err"}); return; }
+    if(await mut("add_class", {day: v("tt_day"), start: v("tt_start"), end: v("tt_end"), course: v("tt_course"), kind: v("tt_kind"), place: v("tt_place")})){ clearDrafts("tt_"); S.formOpen.tt = false; render(); toast("נוסף למערכת", {kind: "ok"}); }
+  },
+  delClass: async el => { if(await askConfirm("למחוק את השיעור מהמערכת?", "מחק", true) && await mut("delete_class", el.dataset.id)) render(); },
+  addExam: async () => {
+    if(!v("ex_date")){ toast("חסר תאריך", {kind: "err"}); return; }
+    if(await mut("add_exam", {course: v("ex_course"), moed: v("ex_moed"), date: v("ex_date"), time: v("ex_time"), place: v("ex_place"), notes: v("ex_notes")})){ clearDrafts("ex_"); S.formOpen.ex = false; render(); toast("המבחן נוסף", {kind: "ok"}); }
+  },
+  delExam: async el => { if(await askConfirm("למחוק את המבחן מהלוח?", "מחק", true) && await mut("delete_exam", el.dataset.id)) render(); },
+  addMk: async () => {
+    if(!v("mk_title")){ toast("מה להשלים?", {kind: "err"}); return; }
+    if(await mut("add_makeup", {course: v("mk_course"), kind: v("mk_kind"), title: v("mk_title"), missed_date: v("mk_date"), plan_date: v("mk_plan"), notes: v("mk_notes")})){ clearDrafts("mk_"); S.formOpen.mk = false; render(); toast("נוסף", {kind: "ok"}); }
+  },
+  doneMk: async el => {
+    const item = (S.local.makeups || []).find(m => m.id === el.dataset.id); if(!item) return;
+    if(await mut("complete_makeup", item.id)){ render(); toast(`"${item.title}" סומן כהושלם`, {action: {label: "ביטול", fn: async () => { if(await mut("restore_makeup", item)) render(); }}}); }
+  },
+  missClass: async el => {
+    // the most recent occurrence of that weekday (today included)
+    const now = new Date(), back = (now.getDay() - (+el.dataset.day) + 7) % 7, d = new Date(now.getTime() - back*864e5);
+    const date = `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+    if(!(await askConfirm(`ליצור השלמה לשיעור מ-${fmtDate(date)}? אם יש הקלטה מאותו יום, ההשלמה תקושר אליה.`, "צור השלמה"))) return;
+    const r = await call("missed_class", el.dataset.id, date);
+    if(!r || r._error){ toast((r && r._error) || "נכשל", {kind: "err"}); return; }
+    const ids = r._created || []; setLocal(r); render();
+    const m = (S.local.makeups || []).find(x => x.id === ids[0]);
+    toast(m && m.rec_id ? "נוצרה השלמה מקושרת להקלטה" : "נוצרה השלמה (עדיין אין הקלטה מאותו יום)", {kind: "ok", action: {label: "ביטול", fn: async () => { if(await mut("delete_makeups", ids)) render(); }}});
+  },
+  rsvShow: () => { const R = rsvState(); const n = Math.round(+v("rsv_days")); if(!(n >= 1 && n <= 120)){ toast("מספר ימי הלימוד חייב להיות בין 1 ל-120", {kind: "err"}); return; } R.from = v("rsv_from"); R.to = v("rsv_to"); R.days = n; R.shown = true; R.sel = {}; render(); },
+  rsvDays: el => { const R = rsvState(); R.days = +el.dataset.n; const f = v("rsv_from"), t2 = v("rsv_to"); if(f) R.from = f; if(t2) R.to = t2; render(); },
+  rsvPick: el => { const R = rsvState(); R.from = el.dataset.from; R.to = el.dataset.to; R.shown = true; R.sel = {}; render(); },
+  rsvSave: async () => { if(await mut("add_reserve", {from: v("rsv_from"), to: v("rsv_to")})){ toast("התקופה נשמרה (מופיעה גם בגאנט)", {kind: "ok"}); render(); } },
+  rsvDel: async el => { if(await askConfirm("למחוק את התקופה השמורה? (ההשלמות שנוצרו נשארות)", "מחק", true) && await mut("delete_reserve", el.dataset.id)) render(); },
+  rsvDraft: async el => {
+    const R = rsvState(), it = (S.rsvAll || []).find(x => x.key === el.dataset.key); if(!it) return;
+    const text = extensionDraft(it, R.from, R.to);
+    openModal(`<h3 id="modalTitle">טיוטת בקשת הארכה</h3><p class="meta">טיוטה בלבד: האפליקציה לא שולחת כלום. העתק, ערוך ושלח בעצמך (מייל או הודעה ב-Moodle).</p>
+      <textarea id="draftText" rows="10" style="width:100%">${esc(text)}</textarea>
+      <div class="actions"><button class="btn primary" data-act="copyDraft">העתק</button><button class="btn" data-act="closeModal">סגור</button></div>`);
+  },
+  copyDraft: async () => { const t = $("#draftText"); try{ await navigator.clipboard.writeText(t.value); toast("הועתק", {kind: "ok"}); }catch(e){ t.select(); toast("סמן והעתק עם Ctrl+C"); } },
+  rsvCreate: async () => {
+    const items = (S.rsvChosen || []).map(x => ({course_id: x.cid, course: courseName(x.cid), kind: x.kind, title: x.title, missed_date: x.date, plan_date: x.plan,
+      notes: "מילואים", link: x.link || "", rec_id: x.rec_id || "", source: "reserve"}));
+    if(!items.length) return;
+    const r = await call("add_makeups", items);
+    if(!r || r._error){ toast((r && r._error) || "היצירה נכשלה", {kind: "err"}); return; }
+    const ids = r._created || []; setLocal(r); S.rsv.shown = false; render();
+    toast(`נוצרו ${ids.length} השלמות`, {kind: "ok", action: {label: "ביטול", fn: async () => { if(await mut("delete_makeups", ids)) render(); }}});
+  },
+  addLog: async () => {
+    if(!v("lg_learned") && !v("lg_weak") && !v("lg_review")){ toast("הרשומה ריקה", {kind: "err"}); return; }
+    if(await mut("add_log", {course: v("lg_course"), date: v("lg_date"), learned: v("lg_learned"), weak: v("lg_weak"), review: v("lg_review")})){ clearDrafts("lg_"); S.formOpen.lg = false; render(); toast("נוסף ליומן", {kind: "ok"}); }
+  },
+  togLog: async el => {
+    const id = el.dataset.id, x = (S.local.learning_log || []).find(y => y.id === id); const was = x && x.review_done;
+    if(await mut("toggle_log_review", id)){ render(); if(!was) toast("סומן: חזרתי", {action: {label: "ביטול", fn: async () => { if(await mut("toggle_log_review", id)) render(); }}}); }
+  },
+  delLog: async el => { if(await askConfirm("למחוק את הרשומה מהיומן?", "מחק", true) && await mut("delete_log", el.dataset.id)) render(); },
+  // agent
+  agRun: async () => {
+    const A = agState(); A.cid = v("ag_cid") || A.cid; A.topic = v("ag_topic"); A.extra = v("ag_extra");
+    const r = await call("agent_start", {cid: A.cid, action: A.action, files: A.files, topic: A.topic, extra: A.extra});
+    if(!r || !r.ok){ toast((r && r.error) || "ההפעלה נכשלה", {kind: "err", ms: 7000}); return; }
+    A.job = r.job; A.run = {state: "running", elapsed: 0}; render(); setTimeout(agPoll, 1500);
+  },
+  agCat: el => { const A = agState(); A.topic = v("ag_topic"); A.extra = v("ag_extra"); A.cat = el.dataset.cat; render(); },
+  agSearch: () => { const A = agState(); A.topic = v("ag_topic"); A.extra = v("ag_extra"); A.q = v("ag_q"); render(); },
+  agUnpick: el => { const A = agState(); A.topic = v("ag_topic"); A.extra = v("ag_extra"); A.files = A.files.filter(k => k !== el.dataset.key); render(); },
+  agCancel: async () => { const A = agState(); if(A.job) await call("agent_cancel", A.job); A.job = null; A.run = {state: "error", error: "הופסק."}; render(); },
+  saveAgent: async () => { if(await mut("save_agent_instructions", document.getElementById("agentTxt").value)){ clearDrafts("agentTxt"); render(); toast("ההוראות נשמרו", {kind: "ok"}); } },
+  copy: el => { const t = el.dataset.text; navigator.clipboard.writeText(t).then(() => { el.textContent = "✓ הועתק"; setTimeout(() => { el.textContent = "העתק"; }, 1500); }, () => toast("ההעתקה נכשלה; סמן את הטקסט והעתק ידנית", {kind: "err"})); },
+  // settings
+  setApiKey: async el => { el.disabled = true; el.textContent = "ממתין לחלון…"; const r = await call("set_api_key"); if(r){ S.agInfo = r; toast(r.message || (r.ok ? "נשמר" : "לא נשמר"), {kind: r.ok ? "ok" : "err", ms: 6000}); } render(); },
+  delApiKey: async () => { if(!(await askConfirm("למחוק את מפתח ה-API מהמחשב?", "מחק", true))) return; S.agInfo = await call("delete_api_key"); toast("המפתח נמחק"); render(); },
+  loadEnrolled: async el => { el.disabled = true; el.textContent = "טוען…"; const r = await call("list_enrolled"); if(r && r.ok){ S.enrolled = r.courses; } else { toast(r ? r.error : "נכשל", {kind: "err", ms: 9000}); } render(); },
+  cancelCourses: () => { S.enrolled = null; clearDrafts("cn_"); clearDrafts("cc_"); render(); },
+  saveCourses: async () => {
+    const items = (S.enrolled || []).filter(c => { const cb = document.getElementById("cc_" + c.id); return cb && cb.checked; })
+      .map(c => ({id: c.id, name: v("cn_" + c.id) || c.shortname || c.fullname}));
+    if(!items.length){ toast("בחר לפחות קורס אחד", {kind: "err"}); return; }
+    if(await mut("set_courses", items)){ S.enrolled = null; clearDrafts("cn_"); clearDrafts("cc_"); render(); toast("נשמר. לחץ רענון כדי לטעון את הקורסים.", {kind: "ok", ms: 6000}); }
+  },
+};
+const CHG = {
+  hideDone: el => { S.hideDone = el.checked; lsSet("hideDone", S.hideDone); render(); },
+  showFuture: el => { S.showFuture = el.checked; lsSet("showFuture", S.showFuture); render(); },
+  showHidden: el => { S.showHidden = el.checked; render(); },
+  recFilter: el => { S.recFilter = el.value; lsSet("recFilter", S.recFilter); render(); },
+  recExtras: el => { S.recExtras[el.dataset.cid] = el.checked; lsSet("recExtras", S.recExtras); render(); },
+  kind: async el => { if(await mut("set_rec_kind", el.dataset.id, el.value)) render(); },
+  recStaff: async el => { if(await mut("set_rec_staff", el.dataset.id, el.value)) render(); },
+  role: async el => { if(await mut("set_staff_role", el.dataset.cid, el.dataset.name, el.value)) render(); },
+  ownerRole: async el => { if(await mut("set_staff_role", el.dataset.cid, el.dataset.name, el.value)){ S.media = await call("get_media"); render(); } },
+  matCat: el => { S.matCat = el.value; render(); },
+  agentCourse: el => { S.agentCourse = el.value; render(); },
+  agEngine: async el => { if(await mut("set_agent_engine", el.value)){ S.agInfo = await call("agent_engine_info"); render(); } },
+  agAction: el => { const A = agState(); A.topic = v("ag_topic"); A.extra = v("ag_extra"); A.action = el.value; render(); },
+  agCourse: el => { const A = agState(); A.cid = el.value; A.files = []; A.q = ""; A.topic = v("ag_topic"); A.extra = v("ag_extra"); render(); },
+  agPick: el => { const A = agState(); A.topic = v("ag_topic"); A.extra = v("ag_extra"); const k = el.dataset.key;
+    if(el.checked){ if(A.files.length >= 6){ el.checked = false; toast("אפשר לבחור עד 6 קבצים", {kind: "err"}); return; } if(!A.files.includes(k)) A.files.push(k); }
+    else A.files = A.files.filter(x => x !== k); render(); },
+  rsvSel: el => { rsvState().sel[el.dataset.key] = el.checked; render(); },
+  subAccept: el => { if(SUB){ SUB.accept = el.checked; redrawSubmit(); } },
+  mode: async el => {
+    const r = await call("set_submit_mode", el.value);
+    if(r && r._error) toast(r._error, {kind: "err"});
+    else if(r){ setLocal(r); if(r._cancelled) toast("לא הופעל: האישור בחלון של Windows בוטל."); }
+    render();
+  },
+};
+document.addEventListener("click", e => {
+  if(e.target === $("#modalBg")){ closeModal(); return; }
+  const nb = e.target.closest("#side button[data-tab]");
+  if(nb){ S.tab = nb.dataset.tab; render(); window.scrollTo(0, 0); return; }
+  const el = e.target.closest("[data-act]");
+  if(!el || el.disabled) return;
+  const f = ACT[el.dataset.act];
+  if(f){ e.preventDefault(); f(el, e); }
+});
+document.addEventListener("change", e => {
+  const el = e.target.closest("[data-chg]");
+  if(el && CHG[el.dataset.chg]) CHG[el.dataset.chg](el, e);
+});
+document.addEventListener("keydown", e => {   // Alt+1..9: tabs in sidebar order, Alt+0: settings
+  if(!e.altKey || e.ctrlKey || e.metaKey || !/^[0-9]$/.test(e.key) || (M && M.open)) return;
+  const btns = [...document.querySelectorAll("#side button[data-tab]")], b = e.key === "0" ? btns[btns.length - 1] : btns[+e.key - 1];
+  if(b){ e.preventDefault(); S.tab = b.dataset.tab; render(); $("#main").focus({preventScroll: true}); window.scrollTo(0, 0); }
+});
+document.addEventListener("keydown", e => {   // milestone markers etc.: Enter on focusable spans shows their title
+  if(e.key === "Enter" && e.target.classList && e.target.classList.contains("g-ms")) toast(e.target.getAttribute("title"));
+});
+
+/* ============ start ============ */
+async function apiReady(){
+  for(let i = 0; i < 100; i++){
+    const a = window.pywebview && window.pywebview.api;
+    if(a && typeof a.get_cached === "function" && typeof a.refresh === "function" && typeof a.get_local === "function") return true;
+    await new Promise(r => setTimeout(r, 100));
+  }
+  return false;
+}
+let started = false;
+async function start(retry){
+  if(started && !retry) return; started = true;
+  $("#main").innerHTML = `<div aria-busy="true"><div class="empty">טוען…</div>${'<div class="skel"></div>'.repeat(6)}</div>`;
+  try{
+    if(!(await apiReady())) throw new Error("החיבור לחלק של Python לא עלה");
+    setLocal(await api().get_local());
+    S.data = (await api().get_cached()) || {};
+    if(!S.data.fetched){ await new Promise(r => setTimeout(r, 300)); S.data = (await api().get_cached()) || {}; }
+    S.acad = (await api().get_academic()) || {};
+    try{ S.auth = (await api().auth_status()) || {}; }catch(e){ S.auth = {}; }
+    try{ S.agInfo = (await api().agent_engine_info()) || {}; }catch(e){ S.agInfo = {}; }
+    try{ S.media = (await api().get_media()) || null; }catch(e){ S.media = null; }
+    await loadMat();
+    render();
+    // auto-refresh only when the cache is older than 3 hours
+    if(S.auth.signed_in !== false && (!S.data.fetched || nowS() - S.data.fetched > 3*3600)) refresh(true);
+  }catch(e){
+    started = false;
+    $("#main").innerHTML = `<div class="empty"><p>הטעינה נכשלה: ${esc(e && e.message || e)}</p><button class="btn primary" data-act="retryStart">נסה שוב</button></div>`;
+  }
+}
+window.addEventListener("pywebviewready", () => start());
+if(window.pywebview && window.pywebview.api) start();
+</script>
+</body>
+</html>

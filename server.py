@@ -51,6 +51,7 @@ ALLOWED_FUNCTIONS = frozenset({
     "mod_quiz_get_quizzes_by_courses",
     "mod_quiz_get_user_attempts",
     "mod_quiz_get_user_best_grade",
+    "core_course_get_courses_by_field",  # course contacts (teaching staff names) only
 })
 
 mcp = MCPServer("bgu-moodle")
@@ -62,7 +63,24 @@ _token_cache: str | None = None
 
 
 class MoodleError(Exception):
-    pass
+    """code: "auth" (token missing/invalid), "no_access", "network", "server" or "" (anything else)."""
+
+    def __init__(self, message: str = "", code: str = ""):
+        super().__init__(message)
+        self.code = code
+
+
+_AUTH_CODES = {"invalidtoken", "invalidlogin"}
+_ACCESS_CODES = {"accessexception", "requireloginerror", "nopermissions", "errorcoursecontextnotvalid"}
+
+
+def reset_auth() -> None:
+    """Forget the cached token and site info, so a token renewed in the keyring is used on the next call
+    (no restart of the app or the MCP server needed)."""
+    global _token_cache, _site_info
+    with _lock:
+        _token_cache = None
+        _site_info = None
 
 
 def _token() -> str:
@@ -70,7 +88,8 @@ def _token() -> str:
     if _token_cache is None:
         _token_cache = keyring.get_password("bgu-moodle", "token")
         if not _token_cache:
-            raise MoodleError("No token in keyring (bgu-moodle/token). Run get_token.py or get_token_password.py.")
+            raise MoodleError("No token in keyring (bgu-moodle/token). Run get_token.py or get_token_password.py.",
+                              "auth")
     return _token_cache
 
 
@@ -113,6 +132,7 @@ def _call(function: str, **params):
         raise MoodleError(f"Function not granted to this account: {function}")
     data = {"wstoken": _token(), "wsfunction": function, "moodlewsrestformat": "json", **_flatten(params)}
     last_exc = "unknown"
+    reauthed = False
     for attempt in range(MAX_RETRIES):
         _throttle()
         try:
@@ -123,14 +143,25 @@ def _call(function: str, **params):
                 r.raise_for_status()
                 res = r.json()
                 if isinstance(res, dict) and ("exception" in res or "errorcode" in res):
-                    raise MoodleError(_scrub(f"{res.get('errorcode')}: {res.get('message')}"))
+                    ec = str(res.get("errorcode") or "")
+                    if ec in _AUTH_CODES and not reauthed:
+                        # the token may have been renewed in the keyring since it was cached: re-read once
+                        reauthed = True
+                        old = _token_cache
+                        reset_auth()
+                        if _token() != old:
+                            data["wstoken"] = _token_cache
+                            continue
+                    code = "auth" if ec in _AUTH_CODES else "no_access" if ec in _ACCESS_CODES else ""
+                    raise MoodleError(_scrub(f"{ec}: {res.get('message')}"), code)
                 return res
         except httpx.TransportError as exc:
             last_exc = type(exc).__name__
         except httpx.HTTPStatusError as exc:
-            raise MoodleError(f"HTTP {exc.response.status_code}") from None
+            raise MoodleError(f"HTTP {exc.response.status_code}", "server") from None
         time.sleep(2 ** attempt)
-    raise MoodleError(f"Moodle unreachable after retries ({last_exc})")
+    raise MoodleError(f"Moodle unreachable after retries ({last_exc})",
+                      "server" if last_exc.startswith("HTTP") else "network")
 
 
 def _site() -> dict:
@@ -162,7 +193,7 @@ def _text(h: str | None, limit: int = 600) -> str:
 
 
 def _check_id(value: int, name: str) -> int:
-    if not isinstance(value, int) or value <= 0:
+    if type(value) is not int or value <= 0:
         raise MoodleError(f"{name} must be a positive integer")
     return value
 
@@ -294,6 +325,21 @@ _SUBMISSION_LABELS = {"new": "not_submitted", "draft": "draft_not_submitted", "s
                       "reopened": "reopened"}
 
 
+def submission_fields(status: dict, team: bool) -> dict:
+    """THE rule for "is it submitted", shared by this MCP server and the BGU Manager app.
+    Team assignments read the team submission first (the personal one stays "new" when a teammate submits)."""
+    la = status.get("lastattempt") or {}
+    sb = ((la.get("teamsubmission") or la.get("submission")) if team
+          else (la.get("submission") or la.get("teamsubmission"))) or {}
+    raw = sb.get("status")
+    files = [f.get("filename") for p in sb.get("plugins", []) if p.get("type") == "file"
+             for fa in p.get("fileareas", []) for f in fa.get("files", [])]
+    return {"status": _SUBMISSION_LABELS.get(raw, raw or "not_submitted"),
+            "submitted_files": files,
+            "modified": int(sb["timemodified"]) if sb.get("timemodified") else None,
+            "can_edit": bool(la.get("canedit")), "can_submit": bool(la.get("cansubmit"))}
+
+
 @mcp.tool()
 def submission_status(courseid: int) -> dict:
     """My own submission state for every assignment and quiz of a course: submitted / draft / not
@@ -303,16 +349,16 @@ def submission_status(courseid: int) -> dict:
     out: dict = {"assignments": [], "quizzes": []}
     for c in _call("mod_assign_get_assignments", courseids=[courseid]).get("courses", []):
         for a in c.get("assignments", []):
-            item = {"name": a.get("name"), "due": _dt(a.get("duedate"))}
+            item = {"name": a.get("name"), "due": _dt(a.get("duedate")), "team": bool(a.get("teamsubmission"))}
             try:
                 st = _call("mod_assign_get_submission_status", assignid=a["id"], userid=me)
-                last = st.get("lastattempt") or {}
-                sub = last.get("submission") or last.get("teamsubmission") or {}
-                raw = sub.get("status")
-                item["status"] = _SUBMISSION_LABELS.get(raw, raw or "not_submitted")
-                if sub.get("timemodified") and raw in ("submitted", "draft"):
-                    item["modified"] = _dt(sub["timemodified"])
-                item["can_edit"] = last.get("canedit")
+                f = submission_fields(st, bool(a.get("teamsubmission")))
+                item["status"] = f["status"]
+                if f["modified"] and f["status"] in ("submitted", "draft_not_submitted"):
+                    item["modified"] = _dt(f["modified"])
+                if f["submitted_files"]:
+                    item["files"] = f["submitted_files"]
+                item["can_edit"] = f["can_edit"]
                 grade = ((st.get("feedback") or {}).get("grade") or {}).get("grade")
                 if grade not in (None, "", "-1.00000"):
                     item["grade"] = grade
@@ -336,7 +382,13 @@ def submission_status(courseid: int) -> dict:
 
 def _safe_name(s: str) -> str:
     s = re.sub(r'[<>:"/\\|?*\x00-\x1f]', "_", s).strip(" .")
-    return s[:120] or "unnamed"
+    if len(s) > 120:  # shorten the stem only, keep the extension
+        stem, dot, ext = s.rpartition(".")
+        if dot and stem and 0 < len(ext) <= 10 and " " not in ext:
+            s = stem[:120 - len(ext) - 1].rstrip(" .") + "." + ext
+        else:
+            s = s[:120].rstrip(" .")
+    return s or "unnamed"
 
 
 @mcp.tool()
@@ -376,14 +428,17 @@ def download_file(url: str, course: str = "misc") -> dict:
                 if "json" in r.headers.get("content-type", ""):
                     raise MoodleError("Moodle returned an error instead of a file.")
                 size = 0
-                with open(dest, "wb") as fh:
-                    for chunk in r.iter_bytes(65536):
-                        size += len(chunk)
-                        if size > MAX_DOWNLOAD_BYTES:
-                            fh.close()
-                            dest.unlink(missing_ok=True)
-                            raise MoodleError("File exceeds 200MB limit.")
-                        fh.write(chunk)
+                part = dest.with_name(dest.name + ".part")  # a broken download never looks like a real file
+                try:
+                    with open(part, "wb") as fh:
+                        for chunk in r.iter_bytes(65536):
+                            size += len(chunk)
+                            if size > MAX_DOWNLOAD_BYTES:
+                                raise MoodleError("File exceeds 200MB limit.")
+                            fh.write(chunk)
+                    part.replace(dest)
+                finally:
+                    part.unlink(missing_ok=True)
             return {"saved_to": str(dest), "bytes": size}
         except httpx.TransportError as exc:
             if attempt == MAX_RETRIES - 1:
