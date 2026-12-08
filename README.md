@@ -5,6 +5,12 @@ Two tools I built for my own studies at Ben-Gurion University:
 1. **A read-only MCP server** that lets an AI assistant (Claude Code) read my Moodle data: courses, deadlines, assignments, grades, course files and forum posts. It cannot change anything.
 2. **BGU Manager**, a Hebrew desktop app for Windows built on the same read layer. It shows what is due, what changed since I last looked, recordings, course files, exams, my weekly timetable and make-up work, and it includes a study agent that works only from the course material.
 
+## Demo
+
+[![BGU Manager walkthrough (sped-up preview)](docs/demo-preview.gif)](https://talyanai.github.io/media/bgu-manager-demo.mp4)
+
+[Watch the full video](https://talyanai.github.io/media/bgu-manager-demo.mp4) (57 seconds, no sound. Made-up demo data, recorded from the app interface in a browser.) The file is also in [`docs/demo.mp4`](docs/demo.mp4). The preview above is sped up.
+
 The screenshots use made-up demo data, not my real courses or grades.
 
 ![Home screen: late items, what is due in the next three days, today's classes](docs/screenshots/home.png)
